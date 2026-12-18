@@ -61,7 +61,7 @@ npm run dev        # the app on http://localhost:3100
 npm run demo:host  # a stand-in tenant page on http://localhost:5050, a separate origin
 ```
 
-Open http://localhost:5050. Also `npm test`, `npm run typecheck`, `npm run lint` and `npm run build`.
+Open http://localhost:5050 for the demo tour page, or http://localhost:3100 for the sign-in front door (`/demo` has the demo snippet). Also `npm test`, `npm run typecheck`, `npm run lint` and `npm run build`.
 
 Settings are listed in `.env.example`. With none of them set it still runs: chat answers from rules, there's no bot check, and rate limits are kept in memory.
 

@@ -65,7 +65,8 @@ export async function signInAction(form: FormData) {
 }
 
 export async function signOutAction() {
-  await signOut(logtoConfig(), `${appUrl()}/admin`);
+  // Must match a post sign-out redirect URI registered in Logto: the bare app URL.
+  await signOut(logtoConfig(), appUrl());
 }
 
 // Organisations.
