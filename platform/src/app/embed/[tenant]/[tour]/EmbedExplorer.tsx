@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { PrecapExplorer } from "@mrzen/precap/react";
-import { TurnstileWidget, getTurnstileToken, resetTurnstile } from "./turnstile";
+import { useHostedIntegrations } from "@/app/ui/useHostedIntegrations";
 // Types.
 //
 import type { PrecapTour } from "@mrzen/precap";
-import type { PrecapEvent, PrecapIntegrations, PrecapSavedTrip } from "@mrzen/precap/react";
+import type { PrecapEvent } from "@mrzen/precap/react";
 // Properties.
 //
 type EmbedExplorerProps = {
@@ -52,37 +52,23 @@ export const EmbedExplorer = ({
     [parentOrigin],
   );
 
-  const integrations = useMemo<PrecapIntegrations>(() => {
-    const saveTrip = async (trip: PrecapSavedTrip, challengeId: string): Promise<boolean> => {
-      const res = await fetch(`/v1/save/${tenantId}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ trip, token: getTurnstileToken(challengeId) }),
-      }).catch(() => null);
-      return Boolean(res?.ok);
-    };
-
-    return {
-      chatEndpoint: chatEnabled ? `/v1/chat/${tenantId}` : undefined,
-      challenge: turnstileSiteKey
-        ? {
-            enabled: true,
-            render: ({ id, action, className }) => (
-              <TurnstileWidget id={id} action={action} className={className} siteKey={turnstileSiteKey} />
-            ),
-            getToken: getTurnstileToken,
-            reset: resetTurnstile,
-          }
-        : undefined,
-      saveTrip: saveEnabled ? saveTrip : undefined,
-      // Analytics go to the host page's dataLayer, through the loader.
-      onEvent: (event) => post({ precap: 1, type: "event", event }),
-      booking: parentOrigin
-        ? { onSeeDates: (month) => post({ precap: 1, type: "see_dates", month, sectionId: bookingSectionId }) }
-        : { sectionId: bookingSectionId ?? undefined },
-      pageUrl: pageUrl ?? undefined,
-    };
-  }, [tenantId, chatEnabled, saveEnabled, turnstileSiteKey, post, parentOrigin, bookingSectionId, pageUrl]);
+  const onEvent = useCallback((event: PrecapEvent) => post({ precap: 1, type: "event", event }), [post]);
+  const onSeeDates = useCallback(
+    (month: string) => post({ precap: 1, type: "see_dates", month, sectionId: bookingSectionId }),
+    [post, bookingSectionId],
+  );
+  // Analytics go to the host page's dataLayer, and "See dates" to the host
+  // page, through the loader; opened directly, the explorer handles both.
+  const integrations = useHostedIntegrations({
+    tenantId,
+    chatEnabled,
+    saveEnabled,
+    turnstileSiteKey,
+    pageUrl,
+    bookingSectionId,
+    onEvent: parentOrigin ? onEvent : undefined,
+    onSeeDates: parentOrigin ? onSeeDates : undefined,
+  });
 
   const close = useCallback(() => {
     if (parentOrigin && window.parent !== window) {

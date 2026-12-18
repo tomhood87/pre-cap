@@ -5,10 +5,11 @@ import { and, desc, eq } from "drizzle-orm";
 import { socialLinksFromUrls } from "@mrzen/precap";
 import { TourManagerUnavailableError, buildPrecapTour, fetchTourManagerHoliday, isPrecapTourReady } from "@mrzen/precap/tour-manager";
 import { getDb, hasDatabase, schema } from "@/db/client";
+import { fetchSiteJson } from "./siteFetch";
 import { tourPath } from "./tenants/store";
 // Types.
 //
-import type { PrecapTour } from "@mrzen/precap";
+import type { PrecapReviewInput, PrecapTour } from "@mrzen/precap";
 import type { Tenant } from "./tenants/types";
 // Properties.
 //
@@ -82,6 +83,41 @@ const noteSnapshotError = async function noteSnapshotError(tenant: Tenant, slug:
   }
 };
 
+/** The tour's reviews from the site's reviews URL, newest first. Optional and
+ * best effort: a tour without them simply has no review slide. Accepts an
+ * array, or `{ reviews: [...] }`, of `{ text, author, date, rating, label }`. */
+const fetchReviews = async function fetchReviews(tenant: Tenant, slug: string): Promise<PrecapReviewInput[]> {
+  if (!tenant.reviewsUrl) {
+    return [];
+  }
+
+  try {
+    const json = await fetchSiteJson<unknown>(tenant, tenant.reviewsUrl.replace("{slug}", encodeURIComponent(slug)), 8_000);
+    const items = Array.isArray(json) ? json : Array.isArray((json as { reviews?: unknown[] })?.reviews) ? (json as { reviews: unknown[] }).reviews : [];
+    return items.slice(0, 50).flatMap((raw) => {
+      const item = (raw ?? {}) as Record<string, unknown>;
+      const text = typeof item.text === "string" ? item.text : typeof item.quote === "string" ? item.quote : "";
+      const author = typeof item.author === "string" ? item.author : typeof item.name === "string" ? item.name : "";
+      if (!text.trim() || !author.trim()) {
+        return [];
+      }
+      const rating = Number(item.rating);
+      return [
+        {
+          text: text.slice(0, 2000),
+          author: author.slice(0, 80),
+          date: typeof item.date === "string" ? item.date.slice(0, 10) : "",
+          rating: Number.isFinite(rating) && rating > 0 && rating <= 5 ? rating : null,
+          label: typeof item.label === "string" ? item.label.slice(0, 120) : undefined,
+        },
+      ];
+    });
+  } catch (error) {
+    console.warn(`[precap] ${tenant.id}: reviews unavailable for ${slug}`, error instanceof Error ? error.message : error);
+    return [];
+  }
+};
+
 /** Builds the tour from the site's source now, and stores the snapshot. */
 const fetchFromSource = async function fetchFromSource(tenant: Tenant, slug: string): Promise<TourResult> {
   const options = { path: tourPath(tenant, slug), contact: tenant.contact, social: socialLinksFromUrls(tenant.social) };
@@ -98,17 +134,19 @@ const fetchFromSource = async function fetchFromSource(tenant: Tenant, slug: str
     return { ok: false, status: 503, error: "Precap is not set up for this site yet." };
   }
 
-  const holiday = await fetchTourManagerHoliday({
-    connection: { graphqlEndpoint: tenant.source.graphqlEndpoint, apiKey },
-    slug,
-    init: { cache: "no-store" },
-  });
+  const [holiday, reviews] = await Promise.all([
+    fetchTourManagerHoliday({
+      connection: { graphqlEndpoint: tenant.source.graphqlEndpoint, apiKey },
+      slug,
+      init: { cache: "no-store" },
+    }),
+    fetchReviews(tenant, slug),
+  ]);
   if (!holiday) {
     return { ok: false, status: 404, error: "This tour is not available." };
   }
 
-  // Reviews come from each operator's own feed: a connector for later.
-  const tour = buildPrecapTour(holiday, options);
+  const tour = buildPrecapTour(holiday, { ...options, reviews });
   const ready = isPrecapTourReady(tour);
   const fetchedAt = tenant.organizationId && hasDatabase() ? await writeSnapshot(tenant, slug, tour, ready) : null;
   return { ok: true, tour, ready, fetchedAt, stale: false };

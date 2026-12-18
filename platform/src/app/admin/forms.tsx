@@ -3,6 +3,8 @@
 import React, { useActionState, useState } from "react";
 import {
   acceptInvitationAction,
+  buildMissingSnapshotsAction,
+  refreshCatalogueAction,
   createOrganizationAction,
   createSiteAction,
   inviteAction,
@@ -178,6 +180,61 @@ export const AcceptInvitationForm = ({ invitationId }: { invitationId: string })
       <input type="hidden" name="invitationId" value={invitationId} />
       <Submit pending={pending}>Accept invitation</Submit>
       <Status state={state} />
+    </form>
+  );
+};
+
+/** A one-button form for site-level jobs: refresh the tour list, build snapshots. */
+const SiteJobForm = ({
+  organizationId,
+  siteId,
+  action: serverAction,
+  label,
+}: {
+  organizationId: string;
+  siteId: string;
+  action: typeof refreshCatalogueAction;
+  label: string;
+}) => {
+  const [state, action, pending] = useActionState(serverAction, null);
+
+  return (
+    <form action={action}>
+      <input type="hidden" name="organizationId" value={organizationId} />
+      <input type="hidden" name="siteId" value={siteId} />
+      <Submit pending={pending} variant="ghost">
+        {label}
+      </Submit>
+      <Status state={state} />
+    </form>
+  );
+};
+
+export const RefreshCatalogueForm = (props: { organizationId: string; siteId: string }) => (
+  <SiteJobForm {...props} action={refreshCatalogueAction} label="Refresh tour list" />
+);
+
+export const BuildMissingForm = (props: { organizationId: string; siteId: string }) => (
+  <SiteJobForm {...props} action={buildMissingSnapshotsAction} label="Build 10 missing snapshots" />
+);
+
+/** "Build" on one tour row. */
+export const BuildTourButton = ({ organizationId, siteId, slug, label }: { organizationId: string; siteId: string; slug: string; label: string }) => {
+  const [state, action, pending] = useActionState(refreshTourAction, null);
+
+  return (
+    <form action={action} className="inline-form">
+      <input type="hidden" name="organizationId" value={organizationId} />
+      <input type="hidden" name="siteId" value={siteId} />
+      <input type="hidden" name="slug" value={slug} />
+      <button type="submit" className="btn btn--ghost btn--small" disabled={pending}>
+        {pending ? "Building…" : label}
+      </button>
+      {state && !state.ok ? (
+        <span className="status status--error" role="alert" style={{ margin: 0 }}>
+          {state.message}
+        </span>
+      ) : null}
     </form>
   );
 };

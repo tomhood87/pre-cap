@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteSiteAction } from "../../../actions";
-import { CopyField, RefreshTourForm, ServerKeyForm, SiteSettingsForm } from "../../../forms";
+import { BuildMissingForm, BuildTourButton, CopyField, RefreshCatalogueForm, RefreshTourForm, ServerKeyForm, SiteSettingsForm } from "../../../forms";
+import { getCatalogue } from "@/lib/catalogue";
 import { appUrl } from "@/lib/appUrl";
 import { requireMembership } from "@/lib/auth/session";
 import { getOrganizationSite, hasServerKey } from "@/lib/sites";
@@ -10,10 +11,16 @@ import { listSnapshots } from "@/lib/tours";
 import { recentUsage } from "@/lib/usage";
 // Properties.
 //
-type SitePageProps = { params: Promise<{ org: string; site: string }> };
+type SitePageProps = {
+  params: Promise<{ org: string; site: string }>;
+  searchParams: Promise<{ q?: string; page?: string }>;
+};
 // Main variables.
 //
 export const dynamic = "force-dynamic";
+// Building snapshots (a server action on this page) fetches from Tour Manager.
+export const maxDuration = 300;
+const PAGE_SIZE = 25;
 const METRICS = [
   ["open", "Explorer opens"],
   ["chat_question", "Chat questions"],
@@ -24,15 +31,34 @@ const METRICS = [
 //
 const when = (date: Date) => date.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/London" });
 
-export default async function SitePage({ params }: SitePageProps) {
+const price = (value: number | null) => (value ? `£${value.toLocaleString("en-GB")}` : "");
+
+export default async function SitePage({ params, searchParams }: SitePageProps) {
   const { org, site: siteId } = await params;
+  const { q = "", page = "1" } = await searchParams;
   const { organization, isAdmin } = await requireMembership(org);
   const site = await getOrganizationSite(organization.id, siteId);
   if (!site) {
     notFound();
   }
 
-  const [snapshots, usage, keyExists] = await Promise.all([listSnapshots(site.id), recentUsage(site.id, 30), hasServerKey(site.id)]);
+  const [snapshots, usage, keyExists, catalogue] = await Promise.all([
+    listSnapshots(site.id),
+    recentUsage(site.id, 30),
+    hasServerKey(site.id),
+    getCatalogue(site),
+  ]);
+  const snapshotBySlug = new Map(snapshots.map((snapshot) => [snapshot.slug, snapshot]));
+  const query = q.trim().toLowerCase().slice(0, 80);
+  const matching = catalogue.entries.filter(
+    (entry) => !query || entry.name.toLowerCase().includes(query) || entry.slug.includes(query) || (entry.places ?? "").toLowerCase().includes(query),
+  );
+  const pages = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
+  const current = Math.min(pages, Math.max(1, Number(page) || 1));
+  const shown = matching.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+  const listed = new Set(catalogue.entries.map((entry) => entry.slug));
+  const unlisted = snapshots.filter((snapshot) => !listed.has(snapshot.slug));
+  const pageHref = (next: number) => `?${new URLSearchParams({ ...(query ? { q: query } : {}), page: String(next) }).toString()}#tours`;
   const totals = new Map<string, number>();
   for (const row of usage) {
     totals.set(row.metric, (totals.get(row.metric) ?? 0) + row.count);
@@ -117,6 +143,48 @@ export default async function SitePage({ params }: SitePageProps) {
                     <input type="checkbox" name="clear_tourManagerApiKey" /> Remove the key
                   </label>
                 ) : null}
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset disabled={disabled}>
+            <legend>Tour list and reviews</legend>
+            <p className="hint" style={{ marginBottom: 12 }}>
+              The tour list fills the Tours table below, so you can build snapshots and share Precap links. It can be the JSON feed
+              you give Algolia, or the Algolia index itself.
+            </p>
+            <div className="grid">
+              <div className="field">
+                <label htmlFor="catalogueKind">Tour list from</label>
+                <select id="catalogueKind" name="catalogueKind" defaultValue={site.catalogue?.kind ?? "none"}>
+                  <option value="none">Nowhere</option>
+                  <option value="feed">A JSON feed (Algolia source)</option>
+                  <option value="algolia">An Algolia index</option>
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="feedUrl">Feed URL</label>
+                <input id="feedUrl" name="feedUrl" type="url" defaultValue={site.catalogue?.kind === "feed" ? site.catalogue.url : ""} placeholder="https://www.example.com/holidays/feed.json" />
+                <p className="hint">On one of the allowed origins.</p>
+              </div>
+              <div className="field">
+                <label htmlFor="algoliaAppId">Algolia application id</label>
+                <input id="algoliaAppId" name="algoliaAppId" type="text" defaultValue={site.catalogue?.kind === "algolia" ? site.catalogue.appId : ""} />
+              </div>
+              <div className="field">
+                <label htmlFor="algoliaIndex">Algolia index</label>
+                <input id="algoliaIndex" name="algoliaIndex" type="text" defaultValue={site.catalogue?.kind === "algolia" ? site.catalogue.indexName : ""} />
+              </div>
+              <div className="field">
+                <label htmlFor="algoliaSearchKey">Algolia search-only key {site.secrets.algoliaSearchKey ? "(set)" : "(not set)"}</label>
+                <input id="algoliaSearchKey" name="algoliaSearchKey" type="password" autoComplete="off" placeholder={site.secrets.algoliaSearchKey ? "Leave blank to keep" : ""} />
+              </div>
+              <div className="field field--wide">
+                <label htmlFor="reviewsUrl">Reviews URL (optional)</label>
+                <input id="reviewsUrl" name="reviewsUrl" type="url" defaultValue={site.reviewsUrl ?? ""} placeholder="https://www.example.com/api/precap/reviews/{slug}" />
+                <p className="hint">
+                  JSON with <code>{"{ text, author, date, rating, label }"}</code> per review, for the story&apos;s review slide. On one of the allowed origins.
+                </p>
               </div>
             </div>
           </fieldset>
@@ -222,38 +290,150 @@ export default async function SitePage({ params }: SitePageProps) {
         </SiteSettingsForm>
       </section>
 
-      <section className="panel">
+      <section className="panel" id="tours">
         <h2>Tours</h2>
-        <p className="hint" style={{ marginBottom: 12 }}>
-          Each tour is stored as a snapshot when first opened, served for an hour, refreshed daily, and kept serving if Tour Manager is
-          down. Load one now to check the connection.
+        <p className="hint" style={{ marginBottom: 14 }}>
+          Each tour&apos;s story is stored as a snapshot: built when first opened or here, served for an hour, refreshed daily, and kept
+          serving if Tour Manager is down. Every snapshot has a Precap link you can share.
         </p>
-        {isAdmin ? <RefreshTourForm organizationId={organization.id} siteId={site.id} /> : null}
-        {snapshots.length ? (
-          <div className="table-wrap" style={{ marginTop: 16 }}>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Tour</th>
-                  <th scope="col">Story</th>
-                  <th scope="col">Updated</th>
-                  <th scope="col">Last problem</th>
-                </tr>
-              </thead>
-              <tbody>
-                {snapshots.map((snapshot) => (
-                  <tr key={snapshot.slug}>
-                    <td>
-                      <code>{snapshot.slug}</code>
-                    </td>
-                    <td>{snapshot.ready ? "Ready" : "Too little content"}</td>
-                    <td>{when(snapshot.fetchedAt)}</td>
-                    <td className="meta">{snapshot.lastError ?? "None"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {isAdmin ? (
+          <div className="toolbar">
+            <RefreshTourForm organizationId={organization.id} siteId={site.id} />
+            {(site.catalogue?.kind ?? "none") !== "none" ? (
+              <>
+                <RefreshCatalogueForm organizationId={organization.id} siteId={site.id} />
+                <BuildMissingForm organizationId={organization.id} siteId={site.id} />
+              </>
+            ) : null}
           </div>
+        ) : null}
+        {catalogue.lastError ? <p className="status status--error">Last tour list refresh failed: {catalogue.lastError}</p> : null}
+        {catalogue.entries.length ? (
+          <>
+            <form className="row" style={{ marginBottom: 12 }} action="#tours">
+              <div className="field">
+                <label htmlFor="q">Find a tour</label>
+                <input id="q" name="q" type="text" defaultValue={query} placeholder="Name, slug or country" />
+              </div>
+              <button type="submit" className="btn btn--ghost">
+                Search
+              </button>
+            </form>
+            <p className="meta" style={{ marginBottom: 8 }}>
+              {matching.length} of {catalogue.entries.length} tours
+              {catalogue.fetchedAt ? ` · list updated ${when(catalogue.fetchedAt)}` : ""} · {snapshots.length} snapshots
+            </p>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Tour</th>
+                    <th scope="col">From</th>
+                    <th scope="col">Snapshot</th>
+                    <th scope="col">Precap</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((entry) => {
+                    const snapshot = snapshotBySlug.get(entry.slug);
+                    return (
+                      <tr key={entry.slug}>
+                        <td>
+                          <span className="tour-cell">
+                            {entry.image ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={`${entry.image.split("?")[0]}?width=112&height=80&aspect_ratio=112%3A80&crop_gravity=center&quality=60`} alt="" loading="lazy" />
+                            ) : (
+                              <span className="tour-cell__blank" aria-hidden="true" />
+                            )}
+                            <span>
+                              <strong>{entry.name}</strong>
+                              <br />
+                              <span className="meta">
+                                {[entry.code, entry.days ? `${entry.days} days` : null, entry.places].filter(Boolean).join(" · ")}
+                              </span>
+                            </span>
+                          </span>
+                        </td>
+                        <td>{price(entry.fromPrice)}</td>
+                        <td>
+                          {snapshot ? (
+                            <>
+                              <span className={`pill ${snapshot.ready ? "pill--ok" : "pill--warn"}`}>{snapshot.ready ? "Ready" : "Too thin"}</span>
+                              <br />
+                              <span className="meta">{when(snapshot.fetchedAt)}</span>
+                              {snapshot.lastError ? (
+                                <>
+                                  <br />
+                                  <span className="meta">Last refresh failed</span>
+                                </>
+                              ) : null}
+                            </>
+                          ) : (
+                            <span className="pill">None yet</span>
+                          )}
+                        </td>
+                        <td>
+                          <span className="inline-form">
+                            {snapshot?.ready ? (
+                              <a className="btn btn--small" href={`/p/${site.id}/${entry.slug}`} target="_blank" rel="noopener">
+                                Open
+                              </a>
+                            ) : null}
+                            {isAdmin ? (
+                              <BuildTourButton organizationId={organization.id} siteId={site.id} slug={entry.slug} label={snapshot ? "Rebuild" : "Build"} />
+                            ) : null}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {pages > 1 ? (
+              <p className="row" style={{ marginTop: 12 }}>
+                {current > 1 ? (
+                  <a className="btn btn--ghost btn--small" href={pageHref(current - 1)}>
+                    Previous
+                  </a>
+                ) : null}
+                <span className="meta">
+                  Page {current} of {pages}
+                </span>
+                {current < pages ? (
+                  <a className="btn btn--ghost btn--small" href={pageHref(current + 1)}>
+                    Next
+                  </a>
+                ) : null}
+              </p>
+            ) : null}
+          </>
+        ) : (site.catalogue?.kind ?? "none") === "none" ? (
+          <p className="hint">Add a tour list in Settings to see every tour here.</p>
+        ) : (
+          <p className="hint">No tours yet: refresh the tour list.</p>
+        )}
+        {unlisted.length ? (
+          <>
+            <h2 style={{ marginTop: 22 }}>Other snapshots</h2>
+            <ul className="list">
+              {unlisted.map((snapshot) => (
+                <li key={snapshot.slug}>
+                  <span>
+                    <code>{snapshot.slug}</code> <span className="meta">· {when(snapshot.fetchedAt)}</span>
+                  </span>
+                  {snapshot.ready ? (
+                    <a href={`/p/${site.id}/${snapshot.slug}`} target="_blank" rel="noopener">
+                      Open Precap
+                    </a>
+                  ) : (
+                    <span className="pill pill--warn">Too thin</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
         ) : null}
       </section>
 

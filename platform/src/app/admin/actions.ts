@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { signIn, signOut } from "@logto/next/server-actions";
@@ -16,7 +17,8 @@ import {
 } from "@/lib/auth/management";
 import { requireMembership, requireUser } from "@/lib/auth/session";
 import { appUrl } from "@/lib/appUrl";
-import { createSite, deleteSite, ensureOrganization, getOrganizationSite, rotateServerKey, updateSite } from "@/lib/sites";
+import { getCatalogue } from "@/lib/catalogue";
+import { createSite, deleteSite, ensureOrganization, getOrganizationSite, rotateServerKey, snapshotSlugs, updateSite } from "@/lib/sites";
 import { THEME_TOKENS } from "@/lib/tenants/types";
 import { toOrigin } from "@/lib/tenants/store";
 import { isTourSlug, loadTour } from "@/lib/tours";
@@ -130,6 +132,21 @@ export async function updateSiteAction(_state: ActionState, form: FormData): Pro
     }
   }
 
+  const catalogueKind = text(form, "catalogueKind");
+  const feedUrl = text(form, "feedUrl", 500);
+  const algoliaAppId = text(form, "algoliaAppId", 40);
+  const algoliaIndex = text(form, "algoliaIndex", 120);
+  if (catalogueKind === "feed" && !/^https:\/\/\S+$/.test(feedUrl)) {
+    return { ok: false, message: "The tour feed URL must start with https://." };
+  }
+  if (catalogueKind === "algolia" && (!/^[A-Z0-9]{6,20}$/i.test(algoliaAppId) || !/^[\w.-]{1,120}$/.test(algoliaIndex))) {
+    return { ok: false, message: "Enter the Algolia application id and index name." };
+  }
+  const reviewsUrl = text(form, "reviewsUrl", 500);
+  if (reviewsUrl && (!/^https?:\/\/\S+$/.test(reviewsUrl) || !reviewsUrl.includes("{slug}"))) {
+    return { ok: false, message: "The reviews URL must be a full URL containing {slug}." };
+  }
+
   const leadsKind = text(form, "leadsKind");
   const basinFormId = text(form, "basinFormId", 80);
   const webhookUrl = text(form, "webhookUrl", 500);
@@ -140,6 +157,13 @@ export async function updateSiteAction(_state: ActionState, form: FormData): Pro
   const settings: SiteSettings = {
     origins: [...new Set(origins)],
     source: graphqlEndpoint ? { kind: "tour-manager", graphqlEndpoint } : { kind: "none" },
+    catalogue:
+      catalogueKind === "feed"
+        ? { kind: "feed", url: feedUrl }
+        : catalogueKind === "algolia"
+          ? { kind: "algolia", appId: algoliaAppId, indexName: algoliaIndex }
+          : { kind: "none" },
+    reviewsUrl: reviewsUrl || undefined,
     pathTemplate,
     contact: { phone: text(form, "phone", 40), email: text(form, "email", 120) },
     social: lines(form, "social").filter((url) => /^https:\/\//.test(url)).slice(0, 8),
@@ -165,7 +189,12 @@ export async function updateSiteAction(_state: ActionState, form: FormData): Pro
   await updateSite(organizationId, siteId, {
     name: text(form, "name", 80) || site.name,
     settings,
-    secrets: { tourManagerApiKey: secret("tourManagerApiKey"), webhookUrl: secret("webhookUrl"), webhookSecret: secret("webhookSecret") },
+    secrets: {
+      tourManagerApiKey: secret("tourManagerApiKey"),
+      algoliaSearchKey: secret("algoliaSearchKey"),
+      webhookUrl: secret("webhookUrl"),
+      webhookSecret: secret("webhookSecret"),
+    },
   });
   return { ok: true, message: "Saved." };
 }
@@ -195,6 +224,7 @@ export async function refreshTourAction(_state: ActionState, form: FormData): Pr
   }
 
   const result = await loadTour(site, slug, { force: true });
+  revalidatePath(`/admin/${organizationId}/sites/${site.id}`);
   if (!result.ok) {
     return { ok: false, message: result.error };
   }
@@ -207,6 +237,51 @@ export async function refreshTourAction(_state: ActionState, form: FormData): Pr
       ? `Loaded "${result.tour.name}": ${result.tour.itinerary.length} days, ${result.tour.departures.length} departures.`
       : `Loaded "${result.tour.name}", but it has too little itinerary, photos or departures for a story, so no button will show.`,
   };
+}
+
+export async function refreshCatalogueAction(_state: ActionState, form: FormData): Promise<ActionState> {
+  const organizationId = text(form, "organizationId");
+  await requireMembership(organizationId, { admin: true });
+  const site = await getOrganizationSite(organizationId, text(form, "siteId"));
+  if (!site) {
+    return { ok: false, message: "That site no longer exists." };
+  }
+
+  const catalogue = await getCatalogue(site, { refresh: true });
+  revalidatePath(`/admin/${organizationId}/sites/${site.id}`);
+  return catalogue.lastError
+    ? { ok: false, message: `Couldn't read the tour list: ${catalogue.lastError}` }
+    : { ok: true, message: `Found ${catalogue.entries.length} tours.` };
+}
+
+/** Builds snapshots for up to ten listed tours that don't have one yet. */
+export async function buildMissingSnapshotsAction(_state: ActionState, form: FormData): Promise<ActionState> {
+  const organizationId = text(form, "organizationId");
+  await requireMembership(organizationId, { admin: true });
+  const site = await getOrganizationSite(organizationId, text(form, "siteId"));
+  if (!site) {
+    return { ok: false, message: "That site no longer exists." };
+  }
+
+  const [{ entries }, slugs] = await Promise.all([getCatalogue(site), snapshotSlugs(site.id)]);
+  const have = new Set(slugs);
+  const todo = entries.filter((entry) => !have.has(entry.slug)).slice(0, 10);
+  let built = 0;
+  let failed = 0;
+  for (const entry of todo) {
+    const result = await loadTour(site, entry.slug, { force: true });
+    if (result.ok && !result.stale) {
+      built += 1;
+    } else {
+      failed += 1;
+    }
+  }
+
+  revalidatePath(`/admin/${organizationId}/sites/${site.id}`);
+  const left = entries.filter((entry) => !have.has(entry.slug)).length - built;
+  return todo.length
+    ? { ok: failed === 0, message: `Built ${built}${failed ? `, ${failed} failed` : ""}. ${Math.max(0, left - failed)} still to build.` }
+    : { ok: true, message: "Every listed tour has a snapshot." };
 }
 
 // Members.

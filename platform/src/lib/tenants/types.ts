@@ -56,11 +56,25 @@ export type LeadDestination =
   /** A Basin form id: saved trips arrive as Basin submissions. */
   | { kind: "basin"; formId: string };
 
+/** Where the site's list of tours comes from: card-level data for the admin's
+ * tour list and snapshot building, never for the story itself. */
+export type CatalogueSource =
+  | { kind: "none" }
+  /** A JSON array of tour records, e.g. the feed a site gives Algolia. */
+  | { kind: "feed"; url: string }
+  /** An Algolia index, queried with a search-only key (kept in secrets). */
+  | { kind: "algolia"; appId: string; indexName: string };
+
 /** Everything about a site that is not secret: stored as JSON per site. */
 export type SiteSettings = {
   /** Origins allowed to embed Precap (`https://www.example.com`). */
   origins: string[];
   source: TourManagerSource | NoSource;
+  /** The site's tour list. Optional; older sites have none. */
+  catalogue?: CatalogueSource;
+  /** A JSON URL with `{slug}` returning the tour's reviews; must be on one of
+   * the site's origins. Optional. */
+  reviewsUrl?: string;
   /** The tour page's path on the site, with `{slug}`. */
   pathTemplate: string;
   contact: PrecapTour["contact"];
@@ -92,6 +106,7 @@ export type SiteSettings = {
 /** Secret values, decrypted only in memory on the server. */
 export type SiteSecrets = {
   tourManagerApiKey?: string;
+  algoliaSearchKey?: string;
   webhookUrl?: string;
   webhookSecret?: string;
 };

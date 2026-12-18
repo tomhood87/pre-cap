@@ -1,0 +1,22 @@
+{
+ "objectID": "01kxzv1r9ejwbyw4r1d0at6vr9",
+ "slug": "incas-and-conquistadors-of-peru",
+ "name": "Incas & Conquistadors of Peru",
+ "code": "P00",
+ "images": [
+  {
+   "card": "https://rezkit-tour-images.b-cdn.net/01kxzgz5jygek7ewam2mxgzmm9/images/01KXZN6VS67VTQN7XSKX7Q051V.jpg?width=532&height=315&aspect_ratio=532%3A315&crop_gravity=center"
+  }
+ ],
+ "itineraryDays": 12,
+ "countries": [
+  "Peru"
+ ],
+ "departureMonthsString": "Mar-Nov",
+ "leadPrice": {
+  "value": 2029,
+  "previous_value": 2229,
+  "currency": "GBP"
+ },
+ "locationInformation": "Peru"
+}

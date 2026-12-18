@@ -7,6 +7,13 @@ import type { NextRequest } from "next/server";
 //
 /** Only a tenant's own sites may frame its explorer. */
 export async function proxy(request: NextRequest) {
+  // Precap pages (/p/…) are ours alone; the embed (/embed/…) frames on the site's origins.
+  if (request.nextUrl.pathname.startsWith("/p/")) {
+    const response = NextResponse.next();
+    response.headers.set("Content-Security-Policy", "frame-ancestors 'self'");
+    return response;
+  }
+
   const [, , tenantId] = request.nextUrl.pathname.split("/");
   const tenant = tenantId ? await getTenant(tenantId) : null;
   const ancestors = (tenant?.origins ?? []).map(toOrigin).filter(Boolean);
@@ -18,5 +25,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: "/embed/:path*",
+  matcher: ["/embed/:path*", "/p/:path*"],
 };

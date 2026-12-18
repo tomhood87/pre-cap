@@ -9,6 +9,7 @@ import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp } 
 //
 import type { PrecapTour } from "@mrzen/precap";
 import type { SiteSettings } from "@/lib/tenants/types";
+import type { CatalogueEntry } from "@/lib/catalogueEntry";
 // Tables.
 //
 export const organizations = pgTable("organizations", {
@@ -56,6 +57,16 @@ export const tourSnapshots = pgTable(
   },
   (table) => [primaryKey({ columns: [table.siteId, table.slug] })],
 );
+
+/** The site's tour list, as last read from its catalogue source. */
+export const siteCatalogues = pgTable("site_catalogues", {
+  siteId: text("site_id")
+    .primaryKey()
+    .references(() => sites.id, { onDelete: "cascade" }),
+  entries: jsonb("entries").$type<CatalogueEntry[]>().notNull(),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull(),
+  lastError: text("last_error"),
+});
 
 /** Daily counters per site: opens, questions, saves, model answers. */
 export const usageDaily = pgTable(
