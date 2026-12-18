@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { estimatePrice, findExcursion, formatPrice, monthName, photoUrl } from "@mrzen/precap";
+import { ReelDownload } from "./ReelDownload";
 import { getShare } from "@/lib/shares";
 import { getTenant, toOrigin, tourPath } from "@/lib/tenants/store";
 import { themeCss, themeFontsUrl } from "@/lib/theme";
@@ -7,6 +8,7 @@ import { themeCss, themeFontsUrl } from "@/lib/theme";
 //
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
+import type { ReelFrame } from "./ReelDownload";
 // Properties.
 //
 type PageProps = { params: Promise<{ id: string }> };
@@ -14,6 +16,7 @@ type PageProps = { params: Promise<{ id: string }> };
 //
 export const dynamic = "force-dynamic";
 const SECONDS = 4.5;
+const HEX = /^#[0-9a-f]{3,8}$/i;
 // Functions.
 //
 export const metadata: Metadata = { title: "Trip reel", robots: { index: false, follow: false } };
@@ -54,9 +57,10 @@ export default async function TripReelPage({ params }: PageProps) {
   const origin = origins.find((value) => value.startsWith("https://") && !value.includes("localhost")) ?? origins[0];
   const tourPage = origin ? `${origin}${tourPath(tenant, share.slug)}` : `/p/${tenant.id}/${share.slug}`;
 
-  const slides: Array<{ key: string; photo: number | undefined; body: React.ReactNode }> = [
+  const slides: Array<{ key: string; photo: number | undefined; body: React.ReactNode; frame: Omit<ReelFrame, "photo"> }> = [
     {
       key: "intro",
+      frame: { eyebrow: `Dear ${share.name || "me"},`, title: `${owner} ${month} trip`, lines: [tour.name] },
       photo: snapshot.favourites[0],
       body: (
         <>
@@ -70,6 +74,7 @@ export default async function TripReelPage({ params }: PageProps) {
     },
     {
       key: "route",
+      frame: { eyebrow: `${tour.days} days`, title: "The route", lines: places.map((place) => place.name) },
       photo: snapshot.favourites[1] ?? tour.heroPhotos[1],
       body: (
         <>
@@ -87,6 +92,7 @@ export default async function TripReelPage({ params }: PageProps) {
     },
     ...picks.map((day) => ({
       key: `day-${day.start}`,
+      frame: { eyebrow: day.start === day.end ? `Day ${day.start}` : `Days ${day.start}–${day.end}`, title: day.title, lines: [] },
       photo: day.photos[0],
       body: (
         <>
@@ -97,6 +103,11 @@ export default async function TripReelPage({ params }: PageProps) {
     })),
     {
       key: "picks",
+      frame: {
+        eyebrow: `What ${share.name || "they"} picked`,
+        title: `${month} departure`,
+        lines: [upgrade ? upgrade.name : "Standard hotels, included", ...extras.slice(0, 4).map((name) => `+ ${name}`)],
+      },
       photo: snapshot.favourites[2] ?? tour.heroPhotos[2],
       body: (
         <>
@@ -113,6 +124,12 @@ export default async function TripReelPage({ params }: PageProps) {
     },
     {
       key: "end",
+      frame: {
+        eyebrow: tenant.name,
+        title: price.total ? `From ${formatPrice(price.total)} pp` : tour.name,
+        lines: ["Estimate for this trip, flights included."],
+        cta: "See the tour",
+      },
       photo: snapshot.favourites[3] ?? tour.heroPhotos[0],
       body: (
         <>
@@ -130,6 +147,11 @@ export default async function TripReelPage({ params }: PageProps) {
     },
   ];
 
+  const frames: ReelFrame[] = slides.map((slide) => ({
+    ...slide.frame,
+    photo: [slide.photo ?? tour.heroPhotos[0] ?? 0].filter((index) => tour.photos[index])[0] ?? null,
+  }));
+  const colourOf = (value: string | undefined, fallback: string) => (value && HEX.test(value.trim()) ? value.trim() : fallback);
   const total = slides.length * SECONDS;
   const step = 100 / slides.length;
   const css = `
@@ -154,6 +176,10 @@ export default async function TripReelPage({ params }: PageProps) {
 .bars b{display:block;height:100%;background:#fff;transform-origin:left;transform:scaleX(0);animation:bar ${total}s linear infinite both}
 .foot{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:14px;text-align:center;font-size:12px;color:#fff;opacity:.75}
 .foot a{color:#fff}
+.reel-dl{position:fixed;z-index:10;top:12px;right:12px;display:grid;gap:6px;justify-items:end;font-family:system-ui,sans-serif}
+.reel-dl button{padding:10px 18px;border:0;border-radius:999px;background:var(--precap-accent,#ebd334);color:var(--precap-ink,#003747);font-weight:800;font-size:14px;cursor:pointer}
+.reel-dl button:disabled{opacity:.7;cursor:progress}
+.reel-dl small{max-width:220px;padding:4px 10px;border-radius:8px;background:rgb(0 0 0/60%);color:#fff;font-size:12px;text-align:right}
 @keyframes fade{0%{opacity:0}1.5%{opacity:1}${(step - 1.5).toFixed(2)}%{opacity:1}${step.toFixed(2)}%{opacity:0}100%{opacity:0}}
 @keyframes zoom{0%{transform:scale(1)}${step.toFixed(2)}%{transform:scale(1.12)}100%{transform:scale(1.12)}}
 @keyframes bar{0%{transform:scaleX(0)}${step.toFixed(2)}%{transform:scaleX(1)}${step.toFixed(2)}%{transform:scaleX(0)}100%{transform:scaleX(0)}}
@@ -168,6 +194,15 @@ export default async function TripReelPage({ params }: PageProps) {
       {themeFontsUrl(tenant) ? <link rel="stylesheet" href={themeFontsUrl(tenant) as string} /> : null}
       <style>{themeCss(tenant)}</style>
       <style>{css}</style>
+      <ReelDownload
+        shareId={share.id}
+        fileName={`${tour.slug}-trip`}
+        frames={frames}
+        seconds={SECONDS}
+        ink={colourOf(tenant.theme.tokens.ink, "#003747")}
+        accent={colourOf(tenant.theme.tokens.accent, "#ebd334")}
+        footer={`See the tour on ${tenant.name}`}
+      />
       <div className="reel" role="img" aria-label={`${owner} ${month} trip: ${tour.name}. A looping slideshow; the tour page link is on the last card.`}>
         <div className="bars" aria-hidden="true">
           {slides.map((slide, at) => (
