@@ -16,6 +16,9 @@ type PrecapPageProps = {
   saveEnabled: boolean;
   bookingSectionId: string | null;
   turnstileSiteKey: string | null;
+  operator: string;
+  shareEnabled: boolean;
+  emailEnabled: boolean;
   label: string;
 };
 // Functions.
@@ -23,7 +26,7 @@ type PrecapPageProps = {
 /** "Open the story" on a Precap page: the explorer over the page, on demand. */
 export const PrecapPage = ({ tour, label, ...options }: PrecapPageProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const integrations = useHostedIntegrations(options);
+  const integrations = useHostedIntegrations({ ...options, tourSlug: tour.slug });
 
   return (
     <>

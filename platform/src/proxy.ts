@@ -7,8 +7,8 @@ import type { NextRequest } from "next/server";
 //
 /** Only a tenant's own sites may frame its explorer. */
 export async function proxy(request: NextRequest) {
-  // Precap pages (/p/…) are ours alone; the embed (/embed/…) frames on the site's origins.
-  if (request.nextUrl.pathname.startsWith("/p/")) {
+  // Precap pages (/p/…) and shared trips (/t/…) are ours alone; the embed (/embed/…) frames on the site's origins.
+  if (request.nextUrl.pathname.startsWith("/p/") || request.nextUrl.pathname.startsWith("/t/")) {
     const response = NextResponse.next();
     response.headers.set("Content-Security-Policy", "frame-ancestors 'self'");
     return response;
@@ -25,5 +25,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/embed/:path*", "/p/:path*"],
+  matcher: ["/embed/:path*", "/p/:path*", "/t/:path*"],
 };

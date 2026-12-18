@@ -5,13 +5,16 @@ import { setPrecapEventHandler, trackPrecap } from "./client.ts";
 import { PrecapContext } from "./context.ts";
 // Types.
 //
-import type { PrecapTour } from "../types.ts";
+import type { PrecapSnapshot, PrecapTour } from "../types.ts";
 import type { PrecapIntegrations } from "./integrations.ts";
 // Properties.
 //
 export type PrecapExplorerProps = {
   tour: PrecapTour;
   integrations?: PrecapIntegrations;
+  /** Opens straight into this trip's story, as a friend following a share
+   * link sees it. Nothing is read from or kept on the viewer's device. */
+  snapshot?: PrecapSnapshot;
   /** The visitor closed the explorer. */
   onClose: () => void;
 };
@@ -27,7 +30,7 @@ const NO_INTEGRATIONS: PrecapIntegrations = {};
  * Sends the `open` event on mount. Renders nothing on the server: the overlay
  * lives in a portal on `document.body`.
  */
-export const PrecapExplorer = ({ tour, integrations = NO_INTEGRATIONS, onClose }: PrecapExplorerProps) => {
+export const PrecapExplorer = ({ tour, integrations = NO_INTEGRATIONS, snapshot, onClose }: PrecapExplorerProps) => {
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -50,7 +53,7 @@ export const PrecapExplorer = ({ tour, integrations = NO_INTEGRATIONS, onClose }
   return (
     <PrecapContext.Provider value={integrations}>
       <Suspense fallback={null}>
-        <PrecapOverlay tour={tour} onClose={onClose} />
+        <PrecapOverlay tour={tour} snapshot={snapshot} onClose={onClose} />
       </Suspense>
     </PrecapContext.Provider>
   );

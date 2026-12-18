@@ -27,7 +27,9 @@ The hosted side of Precap: one script tag puts a tour's story on any tenant's to
    | `GET /v1/tours/{tenant}/{tour}/launcher` | Readiness, name, thumbnail, labels: all the loader needs |
    | `POST /v1/chat/{tenant}` | Streams an answer: Claude while the tenant has budget, else rules. Rate limited per visitor, Turnstile on the first question |
    | `POST /v1/save/{tenant}` | Sends a saved trip to the tenant's lead destination (webhook or Basin). Nothing is stored here |
-   | `POST /v1/revalidate/{site}` | `Authorization: Bearer <site server key>`, body `{ "slug" }` or empty for every stored tour: refreshes snapshots now |
+   | `POST /v1/share/{tenant}` | Freezes a visitor's trip (their choices, plus a copy of the tour as it is now, rebuilt server-side) and returns its hosted link and picture URLs. Rate limited, Turnstile |
+| `POST /v1/share/{tenant}/email` | Emails that link to up to five friends, one email each, from Precap's sender with the visitor as reply-to. Needs `RESEND_API_KEY` and `PRECAP_EMAIL_FROM`; without them the explorer opens the visitor's own mail app instead |
+| `POST /v1/revalidate/{site}` | `Authorization: Bearer <site server key>`, body `{ "slug" }` or empty for every stored tour: refreshes snapshots now |
    | `GET /v1/cron/snapshots` | Daily (Vercel cron, `CRON_SECRET`): refreshes snapshots older than 12 hours |
 
 Hosts with their own button use `data-button="none"`, then `Precap.ready.then((ok) => ok && Precap.open())`.
@@ -44,7 +46,8 @@ Hosts with their own button use `data-button="none"`, then `Precap.ready.then((o
 
   A site's Tour Manager key and webhook URL and secret are AES-GCM encrypted (`PRECAP_ENCRYPTION_KEY`) and never sent back to the browser. A site's **server key** (`psk_…`, shown once, stored hashed) authorises `POST /v1/revalidate/{site}` from the operator's systems.
 - **Snapshots:** each tour's view model is stored in `tour_snapshots` the first time it's opened. It's served for an hour, refreshed from Tour Manager after that, refreshed daily by the cron (`vercel.json`), and kept serving when Tour Manager is down.
-- **Usage:** `usage_daily` counts opens, questions, Claude answers and saves per site. The monthly chat budget is enforced from it.
+- **Shared trips:** the finish slide's **Share** button (and the "Email it to friends" card) freezes a visitor's trip into `shared_trips` and gives it a hosted link, `https://<precap-app>/t/<id>`. Anyone with the link plays that trip, with the prices the sharer saw, without signing up. The row holds the choices and the frozen tour, never an email address or phone number (emailed friends' addresses are not kept either). The social pictures (story 9:16, post 4:5, pin 2:3, and the 1200×630 link preview) are drawn on demand at `/t/<id>/image/{story|post|pin|og}`. A share expires 180 days after it was last opened; the daily cron deletes expired ones.
+- **Usage:** `usage_daily` counts opens, questions, Claude answers, saves, shares and shared-trip opens per site. The monthly chat budget is enforced from it.
 - **The demo:** the `demo` site is still defined in code (`src/tenants/`), with a made-up tour, so everything can be tried without a database or keys.
 
 ## Database

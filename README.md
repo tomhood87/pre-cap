@@ -57,6 +57,8 @@ Peer dependencies: `react` and `react-dom` 19, `@heroicons/react` 2, and `@anthr
        onEvent, // analytics; defaults to a `precap` event on window.dataLayer
        booking: { sectionId: "dates-prices" }, // or { onSeeDates(month) } to handle it yourself
        pageUrl, // the tour page's absolute URL; needed inside an iframe
+       operator: "Llama Travel", // printed on the postcard and in the quote form
+       share, // optional: { createLink(snapshot, challengeId), emailFriends? }; adds the Share button
      }}
    />
    ```

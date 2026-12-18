@@ -8,15 +8,18 @@ import {
   ChevronRightIcon,
   PauseIcon,
   PlayIcon,
+  ShareIcon,
   SpeakerWaveIcon,
   SpeakerXMarkIcon,
 } from "@heroicons/react/24/outline";
 import { estimatePrice, excursionPrice, findExcursion, formatPrice } from "../compose.ts";
 import { trackPrecap } from "./client.ts";
+import { usePrecapIntegrations } from "./context.ts";
 // Types.
 //
 import type { PrecapAnswers, PrecapSlide, PrecapTour } from "../types.ts";
 import type { PrecapBackdropState } from "./Overlay.tsx";
+import type { ShareDraft, ShareView, useShareLink } from "./Share.tsx";
 // Components.
 //
 import { PrecapDaySlide } from "./DaySlide.tsx";
@@ -39,6 +42,10 @@ type PrecapStoryProps = {
   onToggleSound: () => void;
   onMood: (semitones: number) => void;
   onOpenChat: () => void;
+  /** A friend is playing someone else's trip. */
+  isShared: boolean;
+  shareLink: ReturnType<typeof useShareLink>;
+  onOpenShare: (view: ShareView | null, draft?: ShareDraft | null) => void;
   onRestart: () => void;
   onClose: () => void;
 };
@@ -101,9 +108,13 @@ export const PrecapStory = ({
   onToggleSound,
   onMood,
   onOpenChat,
+  isShared,
+  shareLink,
+  onOpenShare,
   onRestart,
   onClose,
 }: PrecapStoryProps) => {
+  const { share } = usePrecapIntegrations();
   // Main variables.
   //
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -373,6 +384,10 @@ export const PrecapStory = ({
             answers={answers}
             selected={selected}
             favourites={favourites}
+            isShared={isShared}
+            shareLink={shareLink}
+            onOpenShare={onOpenShare}
+            onRestart={onRestart}
             onClose={onClose}
           />
         ) : null}
@@ -387,8 +402,18 @@ export const PrecapStory = ({
       <div className="precap__askbar">
         <button type="button" className="precap__btn precap__btn--ghost precap__btn--grow" onClick={onOpenChat}>
           <ChatBubbleOvalLeftIcon aria-hidden="true" />
-          Ask about this tour
+          {share ? "Ask" : "Ask about this tour"}
         </button>
+        {share ? (
+          <button
+            type="button"
+            className="precap__btn precap__btn--share precap__btn--grow"
+            onClick={() => onOpenShare("menu")}
+          >
+            <ShareIcon aria-hidden="true" />
+            Share
+          </button>
+        ) : null}
         <button
           type="button"
           className="precap__btn precap__btn--ghost precap__btn--icon"

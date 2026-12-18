@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { getTenant, isAllowedOrigin, toOrigin } from "@/lib/tenants/store";
 import { themeCss, themeFontsUrl } from "@/lib/theme";
+import { mailConfigured } from "@/lib/mail";
+import { sharingAvailable } from "@/lib/shares";
 import { loadTour } from "@/lib/tours";
 import { meter } from "@/lib/usage";
 // Types.
@@ -61,6 +63,9 @@ export default async function EmbedPage({ params, searchParams }: EmbedPageProps
         saveEnabled={tenant.leads.kind !== "none"}
         bookingSectionId={tenant.booking.sectionId ?? null}
         turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || null}
+        operator={tenant.name}
+        shareEnabled={sharingAvailable()}
+        emailEnabled={mailConfigured()}
       />
     </>
   );

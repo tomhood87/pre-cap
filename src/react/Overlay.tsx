@@ -20,17 +20,22 @@ import {
 import { usePrecapTones } from "./useTones.ts";
 // Types.
 //
-import type { PrecapAnswers, PrecapSlide, PrecapTour } from "../types.ts";
+import type { PrecapAnswers, PrecapSlide, PrecapSnapshot, PrecapTour } from "../types.ts";
+import type { ShareDraft, ShareView } from "./Share.tsx";
 // Components.
 //
 import { PrecapBuild } from "./Build.tsx";
 import { PrecapChat } from "./Chat.tsx";
+import { PrecapShare, useShareLink } from "./Share.tsx";
 import { PrecapStory } from "./Story.tsx";
 import { PrecapWizard } from "./Wizard.tsx";
 // Properties.
 //
 type PrecapOverlayProps = {
   tour: PrecapTour;
+  /** A friend's shared trip: start in its story, leaving the viewer's own
+   * saved choices alone. */
+  snapshot?: PrecapSnapshot;
   onClose: () => void;
 };
 
@@ -88,22 +93,28 @@ const PrecapBackdrop = ({
   );
 };
 
-const PrecapOverlay = ({ tour, onClose }: PrecapOverlayProps) => {
+const PrecapOverlay = ({ tour, snapshot, onClose }: PrecapOverlayProps) => {
+  const isShared = Boolean(snapshot);
   const storageKey = tourStorageKey(tour.slug);
   const tones = usePrecapTones();
   // Main variables.
   //
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const [isReduced] = useState(prefersReducedMotion);
-  const [screen, setScreen] = useState<PrecapScreen>("wizard");
+  const [screen, setScreen] = useState<PrecapScreen>(snapshot ? "build" : "wizard");
   const [answers, setAnswers] = useState<PrecapAnswers>(() =>
-    reconcileAnswers(tour, readStored<StoredPrecapState>(storageKey)?.answers),
+    snapshot ? snapshot.answers : reconcileAnswers(tour, readStored<StoredPrecapState>(storageKey)?.answers),
   );
-  const [slides, setSlides] = useState<PrecapSlide[]>([]);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [favourites, setFavourites] = useState<number[]>(
-    () => readStored<StoredPrecapState>(storageKey)?.favourites?.filter((photo) => photo < tour.photos.length) ?? [],
+  const [slides, setSlides] = useState<PrecapSlide[]>(() => (snapshot ? composeStory(tour, snapshot.answers) : []));
+  const [selected, setSelected] = useState<string[]>(snapshot?.selected ?? []);
+  const [favourites, setFavourites] = useState<number[]>(() =>
+    snapshot
+      ? snapshot.favourites
+      : readStored<StoredPrecapState>(storageKey)?.favourites?.filter((photo) => photo < tour.photos.length) ?? [],
   );
+  const [shareView, setShareView] = useState<ShareView | null>(null);
+  const [shareDraft, setShareDraft] = useState<ShareDraft | null>(null);
+  const shareLink = useShareLink({ answers, selected, favourites });
   const [backdrop, setBackdrop] = useState<PrecapBackdropState>({
     photo: tour.heroPhotos[0] ?? 0,
     tone: "dim",
@@ -112,8 +123,19 @@ const PrecapOverlay = ({ tour, onClose }: PrecapOverlayProps) => {
   const [isSoundOn, setIsSoundOn] = useState(false);
   // Functions.
   //
+  const openShare = (view: ShareView | null, draft: ShareDraft | null = null) => {
+    setShareView(view);
+    setShareDraft(draft);
+    if (view) {
+      setIsChatOpen(false);
+      trackPrecap("share_open", tour.code, { view });
+    }
+  };
+
   const buildStory = () => {
-    writeStored(storageKey, { answers, favourites });
+    if (!isShared) {
+      writeStored(storageKey, { answers, favourites });
+    }
     setSelected(defaultExtras(tour, answers));
     setSlides(composeStory(tour, answers));
     setScreen("build");
@@ -129,6 +151,7 @@ const PrecapOverlay = ({ tour, onClose }: PrecapOverlayProps) => {
   const restart = () => {
     setScreen("wizard");
     setIsChatOpen(false);
+    setShareView(null);
     setIsSoundOn(false);
     tones.stop();
     setBackdrop({ photo: tour.heroPhotos[0] ?? 0, tone: "dim" });
@@ -168,7 +191,9 @@ const PrecapOverlay = ({ tour, onClose }: PrecapOverlayProps) => {
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {
       event.stopPropagation();
-      if (isChatOpen) {
+      if (shareView) {
+        setShareView(null);
+      } else if (isChatOpen) {
         setIsChatOpen(false);
       } else {
         onClose();
@@ -229,10 +254,10 @@ const PrecapOverlay = ({ tour, onClose }: PrecapOverlayProps) => {
   }, [screen, isReduced, tour.heroPhotos]);
 
   useEffect(() => {
-    if (screen === "story") {
+    if (screen === "story" && !isShared) {
       writeStored(storageKey, { answers, favourites });
     }
-  }, [screen, storageKey, answers, favourites]);
+  }, [screen, isShared, storageKey, answers, favourites]);
 
   return createPortal(
     <div
@@ -275,7 +300,7 @@ const PrecapOverlay = ({ tour, onClose }: PrecapOverlayProps) => {
                 selected={selected}
                 favourites={favourites}
                 reduced={isReduced}
-                isChatOpen={isChatOpen}
+                isChatOpen={isChatOpen || shareView !== null}
                 isSoundOn={isSoundOn}
                 onBackdrop={setBackdrop}
                 onToggleExtra={handleToggleExtra}
@@ -283,9 +308,13 @@ const PrecapOverlay = ({ tour, onClose }: PrecapOverlayProps) => {
                 onToggleSound={handleToggleSound}
                 onMood={tones.mood}
                 onOpenChat={() => {
+                  setShareView(null);
                   setIsChatOpen(true);
                   trackPrecap("chat_open", tour.code);
                 }}
+                isShared={isShared}
+                shareLink={shareLink}
+                onOpenShare={openShare}
                 onRestart={restart}
                 onClose={onClose}
               />
@@ -294,6 +323,16 @@ const PrecapOverlay = ({ tour, onClose }: PrecapOverlayProps) => {
                 answers={answers}
                 isOpen={isChatOpen}
                 onClose={() => setIsChatOpen(false)}
+              />
+              <PrecapShare
+                tour={tour}
+                answers={answers}
+                selected={selected}
+                favourites={favourites}
+                view={shareView}
+                draft={shareDraft}
+                shareLink={shareLink}
+                onView={openShare}
               />
             </>
           ) : null}

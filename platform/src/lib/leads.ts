@@ -36,6 +36,18 @@ export const readSavedTrip = function readSavedTrip(value: unknown): PrecapSaved
     favourite_photos: text("favourite_photos"),
     estimate_per_person: text("estimate_per_person"),
     estimate_value: Number.isFinite(Number(input.estimate_value)) ? Number(input.estimate_value) : 0,
+    // Quote requests carry how to reach the visitor; a postcard save has none of these.
+    ...(input.request === "quote"
+      ? {
+          request: "quote" as const,
+          departure: text("departure"),
+          phone: text("phone"),
+          contact_method: ["email", "phone", "whatsapp"].includes(text("contact_method")) ? text("contact_method") : "email",
+          notes: text("notes"),
+        }
+      : {}),
+    // Only a link to one of our own shared trips is passed on.
+    ...(/^https?:\/\/[^\s]+\/t\/[a-z0-9]{12}$/.test(text("share_url")) ? { share_url: text("share_url") } : {}),
   };
 };
 

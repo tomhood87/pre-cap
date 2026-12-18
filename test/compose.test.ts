@@ -17,6 +17,7 @@ import {
   joinList,
   pickRangePrice,
   reconcileAnswers,
+  reconcileSnapshot,
   stayFor,
   toggleExtra,
 } from "../src/compose.ts";
@@ -232,5 +233,39 @@ describe("story", () => {
   it("joins lists as prose", () => {
     assert.equal(joinList(["a"]), "a");
     assert.equal(joinList(["a", "b", "c"]), "a, b and c");
+  });
+});
+
+describe("reconcileSnapshot", () => {
+  const tour = buildTour({
+    excursions: [
+      { id: "a", name: "A", summary: "", photo: null, place: null, prices: [], fromPrice: 10, themes: [] },
+      { id: "b", name: "B", summary: "", photo: null, place: null, prices: [], fromPrice: 20, themes: [] },
+    ],
+    exclusive: [["a", "b"]],
+  });
+
+  it("keeps only extras and photos that exist, once each", () => {
+    const snapshot = reconcileSnapshot(tour, {
+      answers: { month: "nope", who: "group", name: "Tom" },
+      selected: ["b", "zzz", "b", 7],
+      favourites: [1, 1, 99, -1, 2.5, "3", 4],
+    });
+    assert.deepEqual(snapshot.selected, ["b"]);
+    assert.deepEqual(snapshot.favourites, [1, 4]);
+    assert.equal(snapshot.answers.who, "group");
+    assert.equal(snapshot.answers.name, "Tom");
+  });
+
+  it("lets the later of two exclusive extras win", () => {
+    assert.deepEqual(reconcileSnapshot(tour, { selected: ["a", "b"] }).selected, ["b"]);
+  });
+
+  it("copes with junk and falls back to the suggested extras", () => {
+    for (const junk of [null, undefined, "x", 5, []]) {
+      const snapshot = reconcileSnapshot(tour, junk);
+      assert.deepEqual(snapshot.favourites, []);
+      assert.ok(Array.isArray(snapshot.selected));
+    }
   });
 });

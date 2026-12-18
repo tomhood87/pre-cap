@@ -7,6 +7,8 @@ import { PrecapPage } from "./PrecapPage";
 import { Shell } from "@/app/ui/Shell";
 import { getTenant, toOrigin, tourPath } from "@/lib/tenants/store";
 import { themeCss, themeFontsUrl } from "@/lib/theme";
+import { mailConfigured } from "@/lib/mail";
+import { sharingAvailable } from "@/lib/shares";
 import { loadTour } from "@/lib/tours";
 import { meter } from "@/lib/usage";
 // Types.
@@ -98,6 +100,9 @@ export default async function PrecapUrlPage({ params }: PageProps) {
                 saveEnabled={tenant.leads.kind !== "none"}
                 bookingSectionId={tenant.booking.sectionId ?? null}
                 turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || null}
+                operator={tenant.name}
+                shareEnabled={sharingAvailable()}
+                emailEnabled={mailConfigured()}
                 label={tenant.labels.title ? `${tenant.labels.title}: open the story` : "Open the story"}
               />
               {pageUrl ? (

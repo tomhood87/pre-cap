@@ -15,6 +15,7 @@ import type {
   PrecapPrice,
   PrecapPriceRange,
   PrecapSlide,
+  PrecapSnapshot,
   PrecapThemeId,
   PrecapTour,
 } from "./types.ts";
@@ -337,6 +338,29 @@ export const estimatePrice = function estimatePrice(
   const safeBase = Number.isFinite(base) ? base : 0;
 
   return { base: safeBase, upgrade, single, extras, total: safeBase + upgrade + single + extras };
+};
+
+const MAX_FAVOURITES = 24;
+
+/**
+ * Makes untrusted snapshot JSON safe to replay on `tour`: answers are
+ * reconciled against the tour, and extras and hearted photos keep only what
+ * exists (exclusive extras resolved the way ticking them would). Used before
+ * a snapshot is stored and again before it is shown.
+ */
+export const reconcileSnapshot = function reconcileSnapshot(tour: PrecapTour, input: unknown): PrecapSnapshot {
+  const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const answers = reconcileAnswers(tour, raw.answers as Partial<PrecapAnswers> | null | undefined);
+  const wanted = Array.isArray(raw.selected) ? raw.selected : defaultExtras(tour, answers);
+  const selected = wanted
+    .filter((id): id is string => typeof id === "string" && Boolean(findExcursion(tour, id)))
+    .reduce<string[]>((chosen, id) => (chosen.includes(id) ? chosen : toggleExtra(tour, chosen, id)), []);
+  const favourites = (Array.isArray(raw.favourites) ? raw.favourites : [])
+    .filter((photo): photo is number => Number.isInteger(photo) && photo >= 0 && photo < tour.photos.length)
+    .filter((photo, at, all) => all.indexOf(photo) === at)
+    .slice(0, MAX_FAVOURITES);
+
+  return { answers, selected, favourites };
 };
 
 export const headline = function headline(tour: PrecapTour, answers: PrecapAnswers): PrecapHeadline {

@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { lt } from "drizzle-orm";
 import { getDb, schema } from "@/db/client";
 import { jsonError } from "@/lib/cors";
+import { deleteExpiredShares } from "@/lib/shares";
 import { getTenant } from "@/lib/tenants/store";
 import { loadTour } from "@/lib/tours";
 // Main variables.
@@ -13,7 +14,8 @@ const MAX_PER_RUN = 60;
 // Functions.
 //
 /** Daily (vercel.json): refreshes the oldest snapshots, so prices and dates
- * stay current even for tours nobody has opened lately. Vercel sends
+ * stay current even for tours nobody has opened lately, and deletes expired
+ * shared trips. Vercel sends
  * `Authorization: Bearer $CRON_SECRET`. */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET?.trim();
@@ -39,5 +41,11 @@ export async function GET(request: Request) {
     }
   }
 
-  return Response.json({ ok: true, checked: stale.length, refreshed });
+  // Shared trips nobody has opened for 180 days go too.
+  const expired = await deleteExpiredShares().catch((error: unknown) => {
+    console.error("[precap] Expired shares not removed", error);
+    return 0;
+  });
+
+  return Response.json({ ok: true, checked: stale.length, refreshed, expiredShares: expired });
 }
