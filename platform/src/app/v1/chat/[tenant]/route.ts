@@ -2,9 +2,9 @@ import { answerFromTour } from "@mrzen/precap";
 import { PRECAP_CHAT_HEADERS, readPrecapChatRequest, streamPrecapAnswer } from "@mrzen/precap/server";
 import { corsHeaders, jsonError } from "@/lib/cors";
 import { guardRequest, spendChatBudget } from "@/lib/guard";
-import { incrementWindow, monthKey } from "@/lib/kv";
 import { getTenant } from "@/lib/tenants/store";
 import { loadTour } from "@/lib/tours";
+import { meter } from "@/lib/usage";
 // Main variables.
 //
 export const dynamic = "force-dynamic";
@@ -38,7 +38,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ten
     return jsonError(result.error, result.status, cors);
   }
 
-  void incrementWindow(`precap:${tenant.id}:usage:${monthKey()}:chat_question`, 400 * 24 * 60 * 60).catch(() => null);
+  void meter(tenant, "chat_question");
   const useModel = Boolean(process.env.ANTHROPIC_API_KEY) && (await spendChatBudget(tenant));
   const headers: Record<string, string> = {
     ...cors,

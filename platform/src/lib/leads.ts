@@ -56,13 +56,14 @@ export const deliverLead = async function deliverLead(tenant: Tenant, trip: Prec
     }
 
     if (destination.kind === "webhook") {
-      const url = process.env[destination.urlEnv]?.trim();
-      if (!url) {
-        console.error(`[precap] ${tenant.id}: ${destination.urlEnv} is not set.`);
+      const url = tenant.secrets.webhookUrl?.trim() || (destination.urlEnv ? process.env[destination.urlEnv]?.trim() : "");
+      if (!url || !/^https:\/\//.test(url)) {
+        console.error(`[precap] ${tenant.id}: no webhook URL for saved trips.`);
         return false;
       }
 
-      const secret = destination.secretEnv ? process.env[destination.secretEnv]?.trim() : "";
+      const secret =
+        tenant.secrets.webhookSecret?.trim() || (destination.secretEnv ? process.env[destination.secretEnv]?.trim() : "");
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (secret) {
         headers["X-Precap-Signature"] = `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;

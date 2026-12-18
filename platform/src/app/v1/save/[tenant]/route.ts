@@ -1,8 +1,8 @@
 import { corsHeaders, jsonError } from "@/lib/cors";
 import { guardRequest } from "@/lib/guard";
-import { incrementWindow, monthKey } from "@/lib/kv";
 import { deliverLead, readSavedTrip } from "@/lib/leads";
 import { getTenant } from "@/lib/tenants/store";
+import { meter } from "@/lib/usage";
 // Main variables.
 //
 export const dynamic = "force-dynamic";
@@ -33,7 +33,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ten
     return jsonError("That didn't save. Please try again.", 502, cors);
   }
 
-  void incrementWindow(`precap:${tenant.id}:usage:${monthKey()}:save`, 400 * 24 * 60 * 60).catch(() => null);
+  void meter(tenant, "save");
   return Response.json({ ok: true }, { headers: { ...cors, "Cache-Control": "no-store" } });
 }
 

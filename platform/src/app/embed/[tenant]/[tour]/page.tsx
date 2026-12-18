@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getTenant, isAllowedOrigin, toOrigin } from "@/lib/tenants/store";
 import { themeCss, themeFontsUrl } from "@/lib/theme";
 import { loadTour } from "@/lib/tours";
+import { meter } from "@/lib/usage";
 // Types.
 //
 import type { Metadata } from "next";
@@ -43,6 +44,7 @@ export default async function EmbedPage({ params, searchParams }: EmbedPageProps
     );
   }
 
+  void meter(tenant, "open");
   const css = themeCss(tenant);
   const fontsUrl = themeFontsUrl(tenant);
 

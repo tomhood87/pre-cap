@@ -1,4 +1,4 @@
-/*! Precap loader. <script src="https://<precap>/precap.js" data-tenant="…" data-tour="…" async></script> */
+/*! Precap loader. <script src="https://<precap>/precap.js" data-site="site_…" data-tour="…" async></script> */
 (function () {
   "use strict";
 
@@ -9,7 +9,8 @@
 
   var data = script.dataset;
   var app = new URL(script.src).origin;
-  var tenant = (data.tenant || "").trim();
+  // `data-site` is the site id from the admin app; `data-tenant` is its old name.
+  var tenant = (data.site || data.tenant || "").trim();
   // Default to the page's last path segment: /holidays/<slug>.
   var tour = (data.tour || location.pathname.split("/").filter(Boolean).pop() || "").trim();
   var withButton = data.button !== "none";
@@ -20,7 +21,7 @@
   var info = null;
   var restoreOverflow = "";
 
-  if (!/^[a-z0-9-]+$/.test(tenant) || !/^[a-z0-9-]+$/i.test(tour)) {
+  if (!/^[a-z0-9_-]+$/.test(tenant) || !/^[a-z0-9-]+$/i.test(tour)) {
     return;
   }
 

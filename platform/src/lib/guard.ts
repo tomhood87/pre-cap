@@ -3,6 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { issueChatPass, isValidChatPass, verifyTurnstileToken } from "@mrzen/precap/server";
 import { incrementWindow, monthKey } from "./kv";
+import { meter, monthTotal } from "./usage";
 // Types.
 //
 import type { Tenant } from "./tenants/types";
@@ -101,6 +102,15 @@ export const guardRequest = async function guardRequest({
  */
 export const spendChatBudget = async function spendChatBudget(tenant: Tenant): Promise<boolean> {
   try {
+    // Database sites count in Postgres, so the budget holds across instances.
+    if (tenant.organizationId) {
+      if ((await monthTotal(tenant.id, "model_answer")) >= tenant.chat.monthlyBudget) {
+        return false;
+      }
+      await meter(tenant, "model_answer");
+      return true;
+    }
+
     const used = await incrementWindow(`precap:${tenant.id}:chat:month:${monthKey()}`, MONTH_SECONDS);
     return used <= tenant.chat.monthlyBudget;
   } catch (error) {

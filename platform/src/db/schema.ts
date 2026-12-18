@@ -1,0 +1,70 @@
+// Postgres schema (Supabase in production, PGlite locally).
+//
+// Organisations and their members live in Logto; `organizations` mirrors
+// each Logto organisation so sites can belong to one. Secrets (a site's Tour
+// Manager key, webhook URL and secret) are stored encrypted, never in clear.
+
+import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+// Types.
+//
+import type { PrecapTour } from "@mrzen/precap";
+import type { SiteSettings } from "@/lib/tenants/types";
+// Tables.
+//
+export const organizations = pgTable("organizations", {
+  /** The Logto organisation id. */
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const sites = pgTable(
+  "sites",
+  {
+    /** Public site id, as in the snippet: `site_…`. */
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    settings: jsonb("settings").$type<SiteSettings>().notNull(),
+    /** AES-GCM sealed JSON of the site's secrets. */
+    secrets: text("secrets"),
+    /** SHA-256 of the site's server key, for the revalidate webhook. */
+    serverKeyHash: text("server_key_hash"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("sites_organization_idx").on(table.organizationId)],
+);
+
+/** The last good view model per tour: served while fresh, and while the
+ * source is down. */
+export const tourSnapshots = pgTable(
+  "tour_snapshots",
+  {
+    siteId: text("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull(),
+    tour: jsonb("tour").$type<PrecapTour>().notNull(),
+    ready: boolean("ready").notNull(),
+    contentHash: text("content_hash").notNull(),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull(),
+    /** The last refresh error, cleared on success. */
+    lastError: text("last_error"),
+  },
+  (table) => [primaryKey({ columns: [table.siteId, table.slug] })],
+);
+
+/** Daily counters per site: opens, questions, saves, model answers. */
+export const usageDaily = pgTable(
+  "usage_daily",
+  {
+    siteId: text("site_id").notNull(),
+    day: text("day").notNull(),
+    metric: text("metric").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.siteId, table.day, table.metric] })],
+);

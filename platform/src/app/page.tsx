@@ -4,7 +4,7 @@ import { appUrl } from "@/lib/appUrl";
 export const dynamic = "force-dynamic";
 
 export default function Home() {
-  const snippet = `<script src="${appUrl()}/precap.js" data-tenant="demo" data-tour="fjords-and-glaciers" async></script>`;
+  const snippet = `<script src="${appUrl()}/precap.js" data-site="demo" data-tour="fjords-and-glaciers" async></script>`;
 
   return (
     <main style={{ fontFamily: "system-ui, sans-serif", maxWidth: 680, margin: "64px auto", padding: "0 16px", lineHeight: 1.5 }}>

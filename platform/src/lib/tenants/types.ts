@@ -1,14 +1,14 @@
-// A tenant is one operator using Precap on its own sites. Today tenants are
-// defined in code (`src/tenants/`); the admin app will move them to Postgres
-// behind the same `TenantStore` interface, with organisations and users from
-// the identity provider (Logto) owning them.
+// A site is one website using Precap; each belongs to an organisation (a
+// Logto organisation). The API and snippet call it the "site" (`data-site`);
+// in code a resolved, ready-to-use site is a `Tenant`.
 //
-// Secrets never live in tenant config: it names the environment variable that
-// holds each one, so a key can rotate without a code change.
+// Sites come from Postgres (made in the admin app) or from code
+// (`src/tenants/`: the demo). Secrets are kept apart: encrypted in the
+// database, or named environment variables for code-defined sites.
 
 import type { PrecapTour } from "@mrzen/precap";
 
-/** The `--precap-*` tokens a tenant may set. Anything else is ignored. */
+/** The `--precap-*` tokens a site may set. Anything else is ignored. */
 export const THEME_TOKENS = [
   "ink",
   "ink-raised",
@@ -30,36 +30,38 @@ export type ThemeToken = (typeof THEME_TOKENS)[number];
 
 export type TourManagerSource = {
   kind: "tour-manager";
-  /** The tenant's Tour Manager GraphQL endpoint, ending `/graphql`. */
+  /** The Tour Manager GraphQL endpoint, ending `/graphql`. */
   graphqlEndpoint: string;
-  /** Name of the environment variable holding the Tour Manager API key. */
-  apiKeyEnv: string;
+  /** Code-defined sites only: the environment variable holding the key.
+   * Sites made in the admin app keep their key in `secrets`. */
+  apiKeyEnv?: string;
 };
 
-/** Ready-made tours, for demos and tests. */
+/** Ready-made tours, for the demo and tests. Code-defined sites only. */
 export type FixtureSource = {
   kind: "fixture";
   tours: Record<string, PrecapTour>;
 };
 
-export type TenantSource = TourManagerSource | FixtureSource;
+/** A site that has not been connected to a data source yet. */
+export type NoSource = { kind: "none" };
+
+export type TenantSource = TourManagerSource | FixtureSource | NoSource;
 
 export type LeadDestination =
   | { kind: "none" }
-  /** POSTs the saved trip as JSON, signed with `X-Precap-Signature` when a secret is set. */
-  | { kind: "webhook"; urlEnv: string; secretEnv?: string }
+  /** POSTs the saved trip as JSON, signed with `X-Precap-Signature` when a
+   * secret is set. The URL and secret are secrets (or env names in code). */
+  | { kind: "webhook"; urlEnv?: string; secretEnv?: string }
   /** A Basin form id: saved trips arrive as Basin submissions. */
   | { kind: "basin"; formId: string };
 
-export type Tenant = {
-  /** URL-safe id, used in the snippet and API paths. */
-  id: string;
-  /** The operator's name as visitors know it; the chat uses it. */
-  name: string;
+/** Everything about a site that is not secret: stored as JSON per site. */
+export type SiteSettings = {
   /** Origins allowed to embed Precap (`https://www.example.com`). */
   origins: string[];
-  source: TenantSource;
-  /** The tour page's path on the tenant's site, with `{slug}`. */
+  source: TourManagerSource | NoSource;
+  /** The tour page's path on the site, with `{slug}`. */
   pathTemplate: string;
   contact: PrecapTour["contact"];
   /** Social profile URLs, shown on the finish slide. */
@@ -76,7 +78,7 @@ export type Tenant = {
     model?: string;
     /** Questions per visitor per day. */
     dailyPerVisitor: number;
-    /** Questions across the tenant per calendar month; the chat falls back
+    /** Model answers across the site per calendar month; the chat falls back
      * to rules-based answers once it is spent. */
     monthlyBudget: number;
   };
@@ -85,6 +87,24 @@ export type Tenant = {
     /** Element id on the tour page to scroll to for "See dates and book". */
     sectionId?: string;
   };
+};
+
+/** Secret values, decrypted only in memory on the server. */
+export type SiteSecrets = {
+  tourManagerApiKey?: string;
+  webhookUrl?: string;
+  webhookSecret?: string;
+};
+
+export type Tenant = Omit<SiteSettings, "source"> & {
+  /** Public site id, used in the snippet and API paths. */
+  id: string;
+  /** The operator's name as visitors know it; the chat uses it. */
+  name: string;
+  /** The owning organisation; null for code-defined sites. */
+  organizationId: string | null;
+  source: TenantSource;
+  secrets: SiteSecrets;
 };
 
 export interface TenantStore {

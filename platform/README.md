@@ -3,7 +3,7 @@
 The hosted side of Precap: one script tag puts a tour's story on any tenant's tour page. Built on `@mrzen/precap` (this repo's root, vendored in `vendor/`), Next.js 16, deployed on Vercel. Commands below run in `platform/`.
 
 ```html
-<script src="https://<precap-app>/precap.js" data-tenant="demo" data-tour="fjords-and-glaciers" async></script>
+<script src="https://<precap-app>/precap.js" data-site="demo" data-tour="fjords-and-glaciers" async></script>
 ```
 
 ## How it fits together
@@ -27,17 +27,31 @@ The hosted side of Precap: one script tag puts a tour's story on any tenant's to
    | `GET /v1/tours/{tenant}/{tour}/launcher` | Readiness, name, thumbnail, labels: all the loader needs |
    | `POST /v1/chat/{tenant}` | Streams an answer: Claude while the tenant has budget, else rules. Rate limited per visitor, Turnstile on the first question |
    | `POST /v1/save/{tenant}` | Sends a saved trip to the tenant's lead destination (webhook or Basin). Nothing is stored here |
-   | `POST /v1/revalidate/{tenant}` | `Authorization: Bearer $PRECAP_REVALIDATE_SECRET`, body `{ "slug" }` or empty: drops cached tour data |
+   | `POST /v1/revalidate/{site}` | `Authorization: Bearer <site server key>`, body `{ "slug" }` or empty for every stored tour: refreshes snapshots now |
+   | `GET /v1/cron/snapshots` | Daily (Vercel cron, `CRON_SECRET`): refreshes snapshots older than 12 hours |
 
 Hosts with their own button use `data-button="none"`, then `Precap.ready.then((ok) => ok && Precap.open())`.
 
-## Tenants
+## Organisations, sites and sign-in
 
-Defined in code for now: `src/tenants/index.ts`, typed by `src/lib/tenants/types.ts`. Each tenant has its origins, data source (`tour-manager` or `fixture`), tour path template, contact details, theme tokens, labels, chat settings (on/off, model, daily per-visitor cap, monthly budget), lead destination and booking section. Secrets are environment variable *names* (`apiKeyEnv`, `urlEnv`), never values.
+- **Sign-in:** Logto (Mr Zen dev tenant `09bzwz`, app "Precap Admin"). The admin app is at `/admin`.
+- **Organisations:** Logto Organizations, with roles `admin` (manage sites, settings and people) and `member` (view). The server reads membership from the Management API through the "Precap Platform M2M" app, so it's always current. Invitations are Logto invitations without Logto's email: the admin copies the link, and the invitee signs in with the invited email to accept it.
+- **Sites:** each website is a row in Postgres (`sites`) owned by an organisation, with a public id `site_…`. The admin app shows its snippet:
 
-The `demo` tenant serves a made-up tour with placeholder photos, so everything can be tried without a Tour Manager key.
+  ```html
+  <script src="https://<precap-app>/precap.js" data-site="site_…" async></script>
+  ```
 
-Next: the admin app moves tenants to Postgres behind the same `TenantStore` interface, with organisations, users and roles from Logto.
+  A site's Tour Manager key and webhook URL and secret are AES-GCM encrypted (`PRECAP_ENCRYPTION_KEY`) and never sent back to the browser. A site's **server key** (`psk_…`, shown once, stored hashed) authorises `POST /v1/revalidate/{site}` from the operator's systems.
+- **Snapshots:** each tour's view model is stored in `tour_snapshots` the first time it's opened. It's served for an hour, refreshed from Tour Manager after that, refreshed daily by the cron (`vercel.json`), and kept serving when Tour Manager is down.
+- **Usage:** `usage_daily` counts opens, questions, Claude answers and saves per site. The monthly chat budget is enforced from it.
+- **The demo:** the `demo` site is still defined in code (`src/tenants/`), with a made-up tour, so everything can be tried without a database or keys.
+
+## Database
+
+Supabase Postgres (`precap-db`, London), connected through Vercel, with Drizzle as the ORM. `npm run build` applies `drizzle/` migrations first. After changing `src/db/schema.ts`, run `npm run db:generate` and commit the new migration. Row level security is on for every table with no policies, so Supabase's public REST API can't read them; the app connects as the table owner. Locally, with no `POSTGRES_URL`, an embedded PGlite in `.data/` is created and migrated on first use.
+
+Ideas for what comes next are in [docs/ideas.md](docs/ideas.md).
 
 ## Running it
 

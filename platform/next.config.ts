@@ -2,8 +2,12 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The repo root has the package's own lockfile; this app is its own root.
+  turbopack: { root: process.cwd() },
   // The package ships TypeScript-compiled ESM with a separate overlay chunk.
   transpilePackages: ["@mrzen/precap"],
+  // Loaded from node_modules at runtime (WASM for local PGlite).
+  serverExternalPackages: ["@electric-sql/pglite"],
   async headers() {
     return [
       {
