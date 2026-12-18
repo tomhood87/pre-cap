@@ -27,6 +27,7 @@ export type SharedTrip = {
 export type ShareLinks = {
   id: string;
   url: string;
+  reel: string;
   images: Record<PrecapShareFormat, string>;
 };
 // Main variables.
@@ -39,6 +40,7 @@ export const shareLinks = function shareLinks(id: string): ShareLinks {
   return {
     id,
     url,
+    reel: `${url}/reel`,
     images: { story: `${url}/image/story`, post: `${url}/image/post`, pin: `${url}/image/pin` },
   };
 };
