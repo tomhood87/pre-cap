@@ -578,9 +578,16 @@ $te-launcher: ".precap-launcher";
     display: flex;
     flex: 1;
     flex-direction: column;
-    justify-content: center;
+    // `safe`: when a step is taller than the card it scrolls from the top
+    // rather than centring its first row out of reach.
+    justify-content: safe center;
     gap: 12px;
     min-height: 0;
+    // Room inside the scroll area for a chosen tile's lift, ring and shadow,
+    // which `overflow` would otherwise clip; the negative margin keeps the
+    // layout where it was.
+    margin: -8px;
+    padding: 8px;
     overflow: auto;
     scrollbar-width: none;
   }
