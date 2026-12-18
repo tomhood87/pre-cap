@@ -31,6 +31,13 @@ import type {
 } from "../types.ts";
 import type { HolidayData, HolidayExtra, HolidayFieldData, HolidayImage, HolidayVersion } from "./types.ts";
 
+export {
+  TOUR_MANAGER_HOLIDAY_QUERY,
+  TourManagerUnavailableError,
+  fetchTourManagerHoliday,
+  withoutUnsyncedDuplicateDepartures,
+} from "./client.ts";
+export type { FetchTourManagerHolidayOptions, TourManagerConnection } from "./client.ts";
 export type * from "./types.ts";
 export type { HolidayData as TourManagerHoliday } from "./types.ts";
 // Properties.

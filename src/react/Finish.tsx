@@ -46,13 +46,15 @@ const formatDay = function formatDay(iso: string, withYear: boolean): string {
 };
 
 export const PrecapFinish = ({ tour, answers, selected, favourites, onClose }: PrecapFinishProps) => {
-  const { saveTrip, challenge, booking } = usePrecapIntegrations();
+  const { saveTrip, challenge, booking, pageUrl } = usePrecapIntegrations();
   const emailId = useId();
   const consentId = useId();
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [copyLabel, setCopyLabel] = useState("Copy my summary");
+  // Inside an iframe the page's own origin is not the tour page's.
+  const tourPage = pageUrl || `${window.location.origin}${tour.path}`;
   const price = estimatePrice(tour, answers, selected);
   const month = monthName(answers.month);
   const upgrade = tour.upgrades.find((entry) => entry.id === answers.hotels);
@@ -69,16 +71,22 @@ export const PrecapFinish = ({ tour, answers, selected, favourites, onClose }: P
     `Estimate from ${formatPrice(price.total)} per person, flights from the UK included`,
     `Hotels: ${upgrade ? upgrade.name : "Standard, included"}`,
     `Extras: ${extras.map((excursion) => excursion.name).join(", ") || "none yet"}`,
-    `${window.location.origin}${tour.path}`,
+    tourPage,
   ].join("\n");
 
   const sectionId = booking?.sectionId;
-  const bookingHref = sectionId ? `${tour.path}#${sectionId}` : tour.path;
+  const bookingHref = sectionId ? `${tourPage}#${sectionId}` : tourPage;
   const isChallenged = Boolean(saveTrip && challenge?.enabled);
 
   // On the tour page itself, close and scroll; anywhere else, follow the link.
   const goToDates = (event: React.MouseEvent<HTMLAnchorElement>) => {
     trackPrecap("see_dates", tour.code, { month: answers.month });
+    if (booking?.onSeeDates) {
+      event.preventDefault();
+      booking.onSeeDates(answers.month);
+      return;
+    }
+
     const section = sectionId ? document.getElementById(sectionId) : null;
     if (!section) {
       return;
@@ -106,7 +114,7 @@ export const PrecapFinish = ({ tour, answers, selected, favourites, onClose }: P
       marketing_consent: consent ? "yes" : "no",
       tour: tour.name,
       tour_code: tour.code,
-      page: `${window.location.origin}${tour.path}`,
+      page: tourPage,
       month: monthLabel(answers.month),
       hotels: upgrade ? upgrade.name : "Standard, included",
       travellers: answers.who,
@@ -288,7 +296,7 @@ export const PrecapFinish = ({ tour, answers, selected, favourites, onClose }: P
         <button type="button" className="precap__btn precap__btn--ghost" onClick={copySummary}>
           {copyLabel}
         </button>
-        <a className="precap__btn" href={bookingHref} onClick={goToDates}>
+        <a className="precap__btn" href={bookingHref} target={pageUrl ? "_top" : undefined} onClick={goToDates}>
           See dates and book
         </a>
       </div>
