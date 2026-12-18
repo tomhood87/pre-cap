@@ -55,6 +55,10 @@ export type PrecapIntegrations = {
   /** Analytics. Defaults to a `precap` event on `window.dataLayer`. */
   onEvent?: (event: PrecapEvent) => void;
   /** Where "See dates and book" goes: a section on the tour page to scroll to,
-   * or failing that the tour page itself. */
-  booking?: { sectionId?: string };
+   * or failing that the tour page itself. `onSeeDates` replaces both, for a
+   * host that handles it itself (the embed tells the page to scroll). */
+  booking?: { sectionId?: string; onSeeDates?: (month: string) => void };
+  /** The tour page's absolute URL, for the summary, saves and booking link.
+   * Defaults to this page's origin plus `tour.path`; set it inside an iframe. */
+  pageUrl?: string;
 };

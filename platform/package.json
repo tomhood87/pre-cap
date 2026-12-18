@@ -1,0 +1,37 @@
+{
+  "name": "precap-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Precap hosted service: the embed loader, the iframe explorer and the public API, for many tenants.",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3100",
+    "build": "next build",
+    "start": "next start --port 3100",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "demo:host": "node scripts/demo-host.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.13.0",
+    "@heroicons/react": "2.2.0",
+    "@mrzen/precap": "file:vendor/mrzen-precap-0.2.0.tgz",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "sass": "1.98.0",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

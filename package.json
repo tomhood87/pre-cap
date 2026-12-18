@@ -1,6 +1,6 @@
 {
   "name": "@mrzen/precap",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Precap: a tour's itinerary told as a personal, shareable story, with a chat grounded in the tour's own data.",
   "private": true,
   "type": "module",
@@ -38,7 +38,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test \"test/**/*.test.ts\"",
     "check:scss": "sass --no-source-map scss/precap.scss > /dev/null",
-    "pack:vendor": "npm run build && mkdir -p .packs && npm pack --pack-destination ./.packs"
+    "pack:vendor": "npm run build && mkdir -p .packs && npm pack --pack-destination ./.packs",
+    "vendor:platform": "npm test && npm run pack:vendor && node scripts/vendor-platform.mjs"
   },
   "peerDependencies": {
     "@anthropic-ai/sdk": "^1.13.0",

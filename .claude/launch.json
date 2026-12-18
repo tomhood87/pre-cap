@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "precap-platform",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "platform", "run", "dev"],
+      "port": 3100
+    },
+    {
+      "name": "precap-demo-host",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["platform/scripts/demo-host.mjs"],
+      "port": 5050
+    }
+  ]
+}
