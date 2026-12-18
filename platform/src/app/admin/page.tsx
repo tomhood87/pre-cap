@@ -45,6 +45,7 @@ export default async function AdminHome() {
 
   return (
     <>
+      <span className="eyebrow">Welcome</span>
       <h1>Your organisations</h1>
       <p className="lede">An organisation holds your websites and the people who manage them.</p>
       {organizations.length ? (

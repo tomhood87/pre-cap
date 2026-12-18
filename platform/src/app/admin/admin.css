@@ -1,31 +1,49 @@
-/* Precap admin: plain, calm, readable. Light and dark from the system.
+/* Precap admin, front door and demo, in the TourPostcard style
+   (zen.railaddict.com): navy and white, a red pill call to action, Fraunces
+   headings, Figtree text and Caveat for the handwritten touches.
    Scoped to .admin-page so nothing leaks into the embed if both load. */
+
 .admin-page {
-  --bg: #f6f5f2;
+  --bg: #ffffff;
+  --ink: #12203f;
+  --quiet: #55607a;
+  --line: #dfe5ef;
+  --sky: #edf3fc;
   --panel: #ffffff;
-  --ink: #1b2430;
-  --mute: #5b6573;
-  --line: #e2e0da;
-  --accent: #0f5c7a;
-  --accent-ink: #ffffff;
-  --ok: #1d7a4f;
-  --warn: #a4471d;
-  --code: #f0eee9;
+  --paper: #fffaf0;
+  --blue: #1d43a0;
+  --blue2: #11296a;
+  --red: #e2372a;
+  /* Deeper reds where text sits on or in red, for 4.5:1 contrast. */
+  --red-btn: #cc2f22;
+  --red-btn-hover: #b02518;
+  --red-text: #c42a1f;
+  --red-ink: #ffffff;
+  --navy: #0d1322;
+  --ok: #1a7a4c;
+  --link: #1d43a0;
+  --focus: #1d43a0;
+  --shadow: 0 1px 2px rgb(18 32 63 / 6%), 0 8px 24px rgb(18 32 63 / 6%);
+  --air: repeating-linear-gradient(-45deg, #e2372a 0 12px, #fff 12px 20px, #1d43a0 20px 32px, #fff 32px 40px);
+  --hf: var(--font-display), "Fraunces", Georgia, serif;
+  --bf: var(--font-body), "Figtree", system-ui, sans-serif;
+  --hand: var(--font-hand), "Caveat", cursive;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   .admin-page {
-    --bg: #13171c;
-    --panel: #1b2027;
-    --ink: #e8eaed;
-    --mute: #9aa3ae;
-    --line: #2c333c;
-    --accent: #5bb4d6;
-    --accent-ink: #0b1a22;
+    --bg: #0d1322;
+    --ink: #e9eef8;
+    --quiet: #a6b0c8;
+    --line: #26314b;
+    --sky: #141d33;
+    --panel: #111a2e;
     --ok: #63c793;
-    --warn: #f0a07a;
-    --code: #232a32;
+    --link: #8fb0ff;
+    --focus: #8fb0ff;
+    --red-text: #ff8a7f;
+    --shadow: none;
     color-scheme: dark;
   }
 }
@@ -34,84 +52,167 @@
   min-height: 100vh;
   background: var(--bg);
   color: var(--ink);
-  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 16px/1.55 var(--bf);
+  -webkit-font-smoothing: antialiased;
 }
 
 .admin {
-  max-width: 960px;
+  max-width: 980px;
   margin: 0 auto;
-  padding: 0 16px 96px;
+  padding: 32px 16px 96px;
 }
 
+/* Bar: navy in both themes, as on the site. */
 .admin-bar {
+  background: var(--navy);
+  color: #e9eef8;
+}
+
+.admin-bar__inner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 18px 0;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 28px;
+  gap: 12px 24px;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 14px 16px;
 }
 
-.admin-bar a {
-  color: inherit;
-  text-decoration: none;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-
-.admin-bar__user {
+.admin-bar__nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  color: var(--mute);
-  font-size: 14px;
+  gap: 8px 18px;
+  font-size: 14.5px;
+  color: #c9d2e6;
+}
+
+.admin-bar__nav a {
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.admin-bar__nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.admin-bar .btn--ghost {
+  min-height: 38px;
+  padding: 6px 16px;
+  color: #fff;
+}
+
+.admin-bar .btn--ghost:hover {
+  background: rgb(255 255 255 / 10%);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  text-decoration: none;
+  font: 800 24px/1 var(--hf);
+  letter-spacing: -0.02em;
+}
+
+.brand em {
+  color: var(--red);
+  font-style: italic;
+  font-weight: 600;
+}
+
+/* A little postage stamp: perforated paper with an airmail stripe. */
+.brand__mark {
+  width: 26px;
+  height: 30px;
+  border-radius: 3px;
+  background: linear-gradient(var(--paper), var(--paper)) padding-box, var(--air) border-box;
+  border: 3px solid transparent;
+  box-shadow: 0 0 0 1.5px #fff;
+  transform: rotate(-6deg);
+}
+
+/* Type. */
+h1,
+h2 {
+  font-family: var(--hf);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--ink);
 }
 
 h1 {
-  font-size: 26px;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  margin: 0 0 6px;
+  font-size: clamp(30px, 4vw, 40px);
+  line-height: 1.05;
+  margin: 0 0 8px;
+}
+
+h1 em,
+h2 em {
+  font-style: italic;
+  font-weight: 600;
 }
 
 h2 {
-  font-size: 17px;
-  margin: 0 0 12px;
+  font-size: 22px;
+  line-height: 1.15;
+  margin: 0 0 14px;
+}
+
+.eyebrow {
+  display: block;
+  margin: 0 0 2px;
+  font: 700 26px/1.1 var(--hand);
+  color: var(--red-text);
 }
 
 .lede {
-  color: var(--mute);
-  margin: 0 0 24px;
+  color: var(--quiet);
+  font-size: 18px;
+  margin: 0 0 28px;
+  max-width: 62ch;
 }
 
 .crumbs {
   font-size: 14px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .crumbs a {
-  color: var(--mute);
+  color: var(--quiet);
 }
 
+code {
+  font: 0.92em/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+a {
+  color: var(--link);
+}
+
+/* Panels: rounded cards with a hairline, like the site's step cards. */
 .panel {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 20px;
-  margin-bottom: 20px;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding: 24px;
+  margin-bottom: 22px;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 14px 18px;
+  gap: 16px 20px;
 }
 
 .field {
   display: grid;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -121,13 +222,18 @@ h2 {
 
 label,
 legend {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+legend {
+  font: 800 18px/1.2 var(--hf);
+  margin-bottom: 12px;
 }
 
 .hint {
-  font-size: 13px;
-  color: var(--mute);
+  font-size: 14px;
+  color: var(--quiet);
   margin: 0;
 }
 
@@ -140,17 +246,25 @@ select,
 textarea {
   box-sizing: border-box;
   width: 100%;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--bg);
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--sky);
   color: inherit;
   font: inherit;
+  font-size: 15px;
 }
 
 textarea {
-  min-height: 72px;
+  min-height: 84px;
   resize: vertical;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--quiet);
+  opacity: 0.8;
 }
 
 input:focus-visible,
@@ -158,48 +272,89 @@ select:focus-visible,
 textarea:focus-visible,
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
 fieldset {
   border: 0;
-  padding: 0;
-  margin: 0 0 20px;
+  border-top: 1px solid var(--line);
+  padding: 20px 0 0;
+  margin: 0 0 24px;
+  min-width: 0;
+}
+
+fieldset:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+fieldset:disabled {
+  opacity: 0.75;
 }
 
 .check {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--blue);
+}
+
+/* Buttons: the red pill, and an outlined pill. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 8px 14px;
-  border: 1px solid var(--accent);
-  border-radius: 7px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font: inherit;
-  font-weight: 600;
+  min-height: 44px;
+  padding: 10px 22px;
+  border: 2px solid transparent;
+  border-radius: 30px;
+  background: var(--red-btn);
+  color: var(--red-ink);
+  font: 700 15.5px/1.2 var(--bf);
   cursor: pointer;
   text-decoration: none;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.btn:hover {
+  background: var(--red-btn-hover);
+}
+
+.btn:active {
+  transform: translateY(1px);
 }
 
 .btn--ghost {
   background: transparent;
-  color: var(--accent);
+  border-color: currentColor;
+  color: var(--ink);
+}
+
+.btn--ghost:hover {
+  background: var(--sky);
+}
+
+.admin-page .btn--ghost,
+.admin-page .btn--danger {
+  background: transparent;
 }
 
 .btn--danger {
-  border-color: var(--warn);
   background: transparent;
-  color: var(--warn);
+  border-color: var(--red-text);
+  color: var(--red-text);
+}
+
+.btn--danger:hover {
+  background: color-mix(in srgb, var(--red) 10%, transparent);
 }
 
 .btn:disabled {
@@ -207,17 +362,24 @@ fieldset {
   cursor: progress;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 10px;
+  gap: 12px;
 }
 
 .row > .field {
   flex: 1 1 220px;
 }
 
+/* Lists and tables. */
 .list {
   list-style: none;
   margin: 0;
@@ -230,27 +392,31 @@ fieldset {
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  padding: 12px 0;
+  padding: 14px 0;
   border-top: 1px solid var(--line);
 }
 
 .list > li:first-child {
   border-top: 0;
+  padding-top: 4px;
 }
 
 .list a {
-  color: var(--accent);
-  font-weight: 600;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration-color: var(--red);
+  text-underline-offset: 3px;
 }
 
 .meta {
-  color: var(--mute);
-  font-size: 13px;
+  color: var(--quiet);
+  font-size: 14px;
 }
 
 .status {
-  margin: 10px 0 0;
-  font-size: 14px;
+  margin: 12px 0 0;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .status--ok {
@@ -258,17 +424,18 @@ fieldset {
 }
 
 .status--error {
-  color: var(--warn);
+  color: var(--red-text);
 }
 
 .code {
   display: block;
   box-sizing: border-box;
   width: 100%;
-  padding: 12px;
-  border-radius: 7px;
-  background: var(--code);
-  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--sky);
+  border: 1px solid var(--line);
+  font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
   white-space: pre-wrap;
   word-break: break-all;
 }
@@ -276,21 +443,23 @@ fieldset {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 14.5px;
 }
 
 th,
 td {
   text-align: left;
-  padding: 8px 6px;
+  padding: 10px 8px;
   border-top: 1px solid var(--line);
   vertical-align: top;
 }
 
 th {
-  font-size: 12px;
-  color: var(--mute);
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--quiet);
   border-top: 0;
 }
 
@@ -300,6 +469,102 @@ th {
 
 .inline-form {
   display: inline-flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 8px;
   align-items: center;
+}
+
+/* Stat tiles for usage. */
+.stat {
+  display: grid;
+  gap: 2px;
+}
+
+.stat__value {
+  font: 800 34px/1 var(--hf);
+  letter-spacing: -0.02em;
+}
+
+/* Handwritten note: a paper label with a red edge, as on the site's cards. */
+.note {
+  display: inline-block;
+  padding: 4px 12px;
+  border-left: 4px solid var(--red);
+  background: var(--paper);
+  color: #12203f;
+  font: 700 21px/1.25 var(--hand);
+  transform: rotate(-1deg);
+}
+
+/* Front door hero: deep blue with an airmail edge. */
+.hero {
+  position: relative;
+  background: linear-gradient(160deg, var(--blue) 0%, var(--blue2) 100%);
+  color: #fff;
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 8px;
+  background: var(--air);
+}
+
+.hero__inner {
+  display: grid;
+  gap: 18px;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 64px 16px 72px;
+}
+
+.hero h1 {
+  color: #fff;
+  font-size: clamp(38px, 6vw, 60px);
+  max-width: 13ch;
+}
+
+.hero p {
+  color: #dbe4fb;
+  font-size: 19px;
+  max-width: 54ch;
+  margin: 0;
+}
+
+.hero .btn--ghost {
+  color: #fff;
+}
+
+.hero .btn--ghost:hover {
+  background: rgb(255 255 255 / 10%);
+}
+
+.hero .eyebrow {
+  color: #ffb4ab;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+}
+
+.steps .panel {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .admin {
+    padding-top: 24px;
+  }
+
+  .panel {
+    padding: 18px;
+    border-radius: 14px;
+  }
+
+  .hero__inner {
+    padding: 44px 16px 52px;
+  }
 }

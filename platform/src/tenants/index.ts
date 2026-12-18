@@ -18,7 +18,19 @@ const demo: Tenant = {
   contact: { phone: "020 0000 0000", email: "hello@example.com" },
   social: ["https://www.instagram.com/"],
   theme: {
-    tokens: { ink: "#12304a", "ink-raised": "#1b4566", "ink-light": "#24597f", accent: "#f2b84b" },
+    // The TourPostcard palette and type (zen.railaddict.com).
+    tokens: {
+      ink: "#11296a",
+      "ink-raised": "#1d43a0",
+      "ink-light": "#2a55c0",
+      accent: "#f6c945",
+      stamp: "#e2372a",
+      "stamp-line": "#f08a80",
+      paper: "#fffaf0",
+      display: '"Fraunces", Georgia, serif',
+      body: '"Figtree", system-ui, sans-serif',
+    },
+    fontsUrl: "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Figtree:wght@400;500;600;700;800&display=swap",
   },
   labels: { title: "Get inspired", subtitle: "Your trip tells a story" },
   chat: { enabled: true, dailyPerVisitor: 60, monthlyBudget: 500 },

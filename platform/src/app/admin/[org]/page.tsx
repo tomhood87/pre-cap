@@ -29,6 +29,7 @@ export default async function OrganizationPage({ params }: OrganizationPageProps
       <p className="crumbs">
         <Link href="/admin">Organisations</Link>
       </p>
+      <span className="eyebrow">Organisation</span>
       <h1>{organization.name}</h1>
       <p className="lede">{isAdmin ? "You're an admin of this organisation." : "You're a member: you can see sites and snippets."}</p>
 

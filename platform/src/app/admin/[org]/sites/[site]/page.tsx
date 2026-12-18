@@ -48,6 +48,7 @@ export default async function SitePage({ params }: SitePageProps) {
       <p className="crumbs">
         <Link href={`/admin/${organization.id}`}>{organization.name}</Link>
       </p>
+      <span className="eyebrow">Website</span>
       <h1>{site.name}</h1>
       <p className="lede">
         Site ID <code>{site.id}</code>
@@ -67,9 +68,9 @@ export default async function SitePage({ params }: SitePageProps) {
         <h2>Last 30 days</h2>
         <div className="grid">
           {METRICS.map(([metric, label]) => (
-            <div key={metric}>
-              <div style={{ fontSize: 24, fontWeight: 650 }}>{(totals.get(metric) ?? 0).toLocaleString("en-GB")}</div>
-              <div className="meta">{label}</div>
+            <div key={metric} className="stat">
+              <span className="stat__value">{(totals.get(metric) ?? 0).toLocaleString("en-GB")}</span>
+              <span className="meta">{label}</span>
             </div>
           ))}
         </div>
