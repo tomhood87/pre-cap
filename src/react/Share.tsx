@@ -816,8 +816,8 @@ export const PrecapShare = ({ tour, answers, selected, favourites, view, draft, 
             >
               <PlayIcon aria-hidden="true" />
               <span>
-                <b>Watch the flat reel</b>
-                <small>A self-playing version to show or record</small>
+                <b>Watch or download the reel</b>
+                <small>A flat, self-playing version, as a video</small>
               </span>
             </button>
             {saveTrip ? (
