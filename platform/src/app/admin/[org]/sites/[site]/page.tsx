@@ -5,7 +5,7 @@ import { BuildMissingForm, BuildTourButton, CopyField, RefreshCatalogueForm, Ref
 import { getCatalogue } from "@/lib/catalogue";
 import { appUrl } from "@/lib/appUrl";
 import { requireMembership } from "@/lib/auth/session";
-import { getOrganizationSite, hasServerKey } from "@/lib/sites";
+import { getOrganizationSite, hasServerKey, siteVersion } from "@/lib/sites";
 import { THEME_TOKENS } from "@/lib/tenants/types";
 import { listSnapshots } from "@/lib/tours";
 import { recentUsage } from "@/lib/usage";
@@ -42,11 +42,12 @@ export default async function SitePage({ params, searchParams }: SitePageProps) 
     notFound();
   }
 
-  const [snapshots, usage, keyExists, catalogue] = await Promise.all([
+  const [snapshots, usage, keyExists, catalogue, version] = await Promise.all([
     listSnapshots(site.id),
     recentUsage(site.id, 30),
     hasServerKey(site.id),
     getCatalogue(site),
+    siteVersion(site.id),
   ]);
   const snapshotBySlug = new Map(snapshots.map((snapshot) => [snapshot.slug, snapshot]));
   const query = q.trim().toLowerCase().slice(0, 80);
@@ -108,6 +109,7 @@ export default async function SitePage({ params, searchParams }: SitePageProps) 
         <SiteSettingsForm>
           <input type="hidden" name="organizationId" value={organization.id} />
           <input type="hidden" name="siteId" value={site.id} />
+          <input type="hidden" name="version" value={version} />
           <fieldset disabled={disabled}>
             <legend>Website</legend>
             <div className="grid">
@@ -137,10 +139,10 @@ export default async function SitePage({ params, searchParams }: SitePageProps) 
               </div>
               <div className="field">
                 <label htmlFor="tourManagerApiKey">API key {site.secrets.tourManagerApiKey ? "(set)" : "(not set)"}</label>
-                <input id="tourManagerApiKey" name="tourManagerApiKey" type="password" autoComplete="off" placeholder={site.secrets.tourManagerApiKey ? "Leave blank to keep" : "Paste the key"} />
+                <input id="tourManagerApiKey" name="tourManagerApiKey" type="password" autoComplete="new-password" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" placeholder={site.secrets.tourManagerApiKey ? "Leave blank to keep" : "Paste the key"} />
                 {site.secrets.tourManagerApiKey ? (
                   <label className="check">
-                    <input type="checkbox" name="clear_tourManagerApiKey" /> Remove the key
+                    <input type="checkbox" name="clear_tourManagerApiKey" /> Remove it
                   </label>
                 ) : null}
               </div>
@@ -177,7 +179,12 @@ export default async function SitePage({ params, searchParams }: SitePageProps) 
               </div>
               <div className="field">
                 <label htmlFor="algoliaSearchKey">Algolia search-only key {site.secrets.algoliaSearchKey ? "(set)" : "(not set)"}</label>
-                <input id="algoliaSearchKey" name="algoliaSearchKey" type="password" autoComplete="off" placeholder={site.secrets.algoliaSearchKey ? "Leave blank to keep" : ""} />
+                <input id="algoliaSearchKey" name="algoliaSearchKey" type="password" autoComplete="new-password" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" placeholder={site.secrets.algoliaSearchKey ? "Leave blank to keep" : ""} />
+                {site.secrets.algoliaSearchKey ? (
+                  <label className="check">
+                    <input type="checkbox" name="clear_algoliaSearchKey" /> Remove it
+                  </label>
+                ) : null}
               </div>
               <div className="field field--wide">
                 <label htmlFor="reviewsUrl">Reviews URL (optional)</label>
@@ -278,11 +285,21 @@ export default async function SitePage({ params, searchParams }: SitePageProps) 
               </div>
               <div className="field">
                 <label htmlFor="webhookUrl">Webhook URL {site.secrets.webhookUrl ? "(set)" : "(not set)"}</label>
-                <input id="webhookUrl" name="webhookUrl" type="password" autoComplete="off" placeholder={site.secrets.webhookUrl ? "Leave blank to keep" : "https://…"} />
+                <input id="webhookUrl" name="webhookUrl" type="password" autoComplete="new-password" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" placeholder={site.secrets.webhookUrl ? "Leave blank to keep" : "https://…"} />
+                {site.secrets.webhookUrl ? (
+                  <label className="check">
+                    <input type="checkbox" name="clear_webhookUrl" /> Remove it
+                  </label>
+                ) : null}
               </div>
               <div className="field">
                 <label htmlFor="webhookSecret">Webhook signing secret {site.secrets.webhookSecret ? "(set)" : "(optional)"}</label>
-                <input id="webhookSecret" name="webhookSecret" type="password" autoComplete="off" placeholder={site.secrets.webhookSecret ? "Leave blank to keep" : ""} />
+                <input id="webhookSecret" name="webhookSecret" type="password" autoComplete="new-password" data-1p-ignore="true" data-lpignore="true" data-bwignore="true" placeholder={site.secrets.webhookSecret ? "Leave blank to keep" : ""} />
+                {site.secrets.webhookSecret ? (
+                  <label className="check">
+                    <input type="checkbox" name="clear_webhookSecret" /> Remove it
+                  </label>
+                ) : null}
                 <p className="hint">Signs each POST as X-Precap-Signature: sha256=…</p>
               </div>
             </div>

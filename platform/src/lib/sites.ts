@@ -64,19 +64,37 @@ export const createSite = async function createSite(organizationId: string, name
  * Saves settings and merges secrets: a secret left out keeps its value, an
  * empty string clears it. Secrets are never sent back to the browser.
  */
+/** The form was loaded before someone else saved the site. */
+export class StaleSiteError extends Error {}
+
+export const siteVersion = async function siteVersion(siteId: string): Promise<string> {
+  const db = await getDb();
+  const [row] = await db.select({ updatedAt: schema.sites.updatedAt }).from(schema.sites).where(eq(schema.sites.id, siteId)).limit(1);
+  return row?.updatedAt.toISOString() ?? "";
+};
+
 export const updateSite = async function updateSite(
   organizationId: string,
   siteId: string,
-  { name, settings, secrets }: { name: string; settings: SiteSettings; secrets: Partial<Record<keyof SiteSecrets, string>> },
+  {
+    name,
+    settings,
+    secrets,
+    version,
+  }: { name: string; settings: SiteSettings; secrets: Partial<Record<keyof SiteSecrets, string>>; version?: string },
 ): Promise<void> {
   const db = await getDb();
   const [row] = await db
-    .select({ secrets: schema.sites.secrets })
+    .select({ secrets: schema.sites.secrets, updatedAt: schema.sites.updatedAt })
     .from(schema.sites)
     .where(and(eq(schema.sites.id, siteId), eq(schema.sites.organizationId, organizationId)))
     .limit(1);
   if (!row) {
     throw new Error("Site not found");
+  }
+  // A save from a page loaded before the last save would put back old values.
+  if (version && row.updatedAt.toISOString() !== version) {
+    throw new StaleSiteError("Site changed since the form was loaded");
   }
 
   const merged: SiteSecrets = { ...(unseal<SiteSecrets>(row.secrets) ?? {}) };

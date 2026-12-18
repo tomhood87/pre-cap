@@ -57,6 +57,7 @@ const accessToken = async function accessToken(): Promise<string> {
     },
     body: new URLSearchParams({ grant_type: "client_credentials", resource: apiBase(), scope: "all" }),
     cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) {
     throw new Error(`Logto token request failed: HTTP ${res.status}`);
@@ -73,6 +74,7 @@ const api = async function api<T>(path: string, init: { method?: string; body?: 
     headers: { Authorization: `Bearer ${await accessToken()}`, "Content-Type": "application/json" },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) {
     const detail = await res.text().catch(() => "");

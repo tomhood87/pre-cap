@@ -21,9 +21,25 @@ const connect = async function connect(): Promise<Db> {
   const url = process.env.POSTGRES_URL?.trim();
 
   if (url) {
-    const [{ default: postgres }, { drizzle }] = await Promise.all([import("postgres"), import("drizzle-orm/postgres-js")]);
+    const [{ default: postgres }, { drizzle }, { attachDatabasePool }] = await Promise.all([
+      import("postgres"),
+      import("drizzle-orm/postgres-js"),
+      import("@vercel/functions"),
+    ]);
     // Supabase's pooler runs in transaction mode: no prepared statements.
-    const client = postgres(url, { prepare: false, max: 5, idle_timeout: 20, ssl: url.includes("localhost") ? false : "require" });
+    // Vercel pauses idle function instances; a connection left open across a
+    // pause is dead on resume and a query on it hangs until the function
+    // times out. So: close idle connections quickly, let Vercel keep the
+    // instance up until they're closed, and bound connection attempts.
+    const client = postgres(url, {
+      prepare: false,
+      max: 5,
+      idle_timeout: 5,
+      max_lifetime: 60 * 10,
+      connect_timeout: 10,
+      ssl: url.includes("localhost") ? false : "require",
+    });
+    attachDatabasePool(client);
     return drizzle(client, { schema });
   }
 

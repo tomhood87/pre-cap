@@ -18,7 +18,16 @@ import {
 import { requireMembership, requireUser } from "@/lib/auth/session";
 import { appUrl } from "@/lib/appUrl";
 import { getCatalogue } from "@/lib/catalogue";
-import { createSite, deleteSite, ensureOrganization, getOrganizationSite, rotateServerKey, snapshotSlugs, updateSite } from "@/lib/sites";
+import {
+  StaleSiteError,
+  createSite,
+  deleteSite,
+  ensureOrganization,
+  getOrganizationSite,
+  rotateServerKey,
+  snapshotSlugs,
+  updateSite,
+} from "@/lib/sites";
 import { THEME_TOKENS } from "@/lib/tenants/types";
 import { toOrigin } from "@/lib/tenants/store";
 import { isTourSlug, loadTour } from "@/lib/tours";
@@ -186,16 +195,24 @@ export async function updateSiteAction(_state: ActionState, form: FormData): Pro
 
   // Secret fields are blank in the form; only a typed value (or "clear") changes one.
   const secret = (key: string) => (form.get(`clear_${key}`) === "on" ? "" : text(form, key, 500) || undefined);
-  await updateSite(organizationId, siteId, {
-    name: text(form, "name", 80) || site.name,
-    settings,
+  try {
+    await updateSite(organizationId, siteId, {
+      version: text(form, "version", 40) || undefined,
+      name: text(form, "name", 80) || site.name,
+      settings,
     secrets: {
       tourManagerApiKey: secret("tourManagerApiKey"),
       algoliaSearchKey: secret("algoliaSearchKey"),
       webhookUrl: secret("webhookUrl"),
       webhookSecret: secret("webhookSecret"),
-    },
-  });
+      },
+    });
+  } catch (error) {
+    if (error instanceof StaleSiteError) {
+      return { ok: false, message: "These settings were changed since this page loaded. Reload the page, then make your changes again." };
+    }
+    throw error;
+  }
   revalidatePath(`/admin/${organizationId}/sites/${siteId}`);
   return { ok: true, message: "Saved." };
 }
