@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "platform/src/app/admin/admin.css"
+        ],
+        "createdAt": "2026-12-18T12:21:12.427Z",
+        "reason": "Claude: .hero::after is a full-width 8px airmail stripe along the hero's bottom edge, copied from the TourPostcard reference site the user asked to match; not a side tab"
+      }
+    ]
+  }
+}

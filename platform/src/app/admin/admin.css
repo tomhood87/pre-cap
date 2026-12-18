@@ -485,17 +485,6 @@ th {
   letter-spacing: -0.02em;
 }
 
-/* Handwritten note: a paper label with a red edge, as on the site's cards. */
-.note {
-  display: inline-block;
-  padding: 4px 12px;
-  border-left: 4px solid var(--red);
-  background: var(--paper);
-  color: #12203f;
-  font: 700 21px/1.25 var(--hand);
-  transform: rotate(-1deg);
-}
-
 /* Front door hero: deep blue with an airmail edge. */
 .hero {
   position: relative;

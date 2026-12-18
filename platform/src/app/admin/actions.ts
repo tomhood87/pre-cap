@@ -196,6 +196,7 @@ export async function updateSiteAction(_state: ActionState, form: FormData): Pro
       webhookSecret: secret("webhookSecret"),
     },
   });
+  revalidatePath(`/admin/${organizationId}/sites/${siteId}`);
   return { ok: true, message: "Saved." };
 }
 
