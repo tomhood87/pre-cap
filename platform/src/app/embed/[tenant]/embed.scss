@@ -1,0 +1,20 @@
+@use "@mrzen/precap/scss/precap";
+
+// The iframe is transparent: the host page shows through the overlay's scrim.
+html,
+body {
+  margin: 0;
+  background: transparent;
+}
+
+.precap-embed__message {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 16px;
+  color: #fff;
+  font: 1rem/1.5 system-ui, sans-serif;
+  text-align: center;
+  background: rgb(0 0 0 / 70%);
+}

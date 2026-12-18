@@ -4,13 +4,23 @@ Precap tells a tour's itinerary as a personal, shareable story. A visitor answer
 
 It started as the Tour Explorer on llamatravel.com and is being made standalone: first as this package shared by Mr Zen's sites, later as an embeddable script backed by a central multi-tenant service.
 
+## Repository layout
+
+| Path | What it is |
+| --- | --- |
+| `src/`, `scss/`, `test/` | The `@mrzen/precap` package |
+| `platform/` | The hosted service (Next.js on Vercel): the embed loader, the iframe explorer and the public API. See `platform/README.md` |
+| `integrations/llama/` | The patch that puts the package on llamatravel.com |
+
+The platform installs the package as a vendored tarball (`platform/vendor/`), not linked source, so Vercel builds it from `platform/` alone. After changing the package, bump `version` and run `npm run vendor:platform`.
+
 ## Entry points
 
 | Import | What it is | Runs |
 | --- | --- | --- |
 | `@mrzen/precap` | The `PrecapTour` view model, story composition, pricing, chat grounding and rules-based answers | Anywhere (no runtime dependencies) |
-| `@mrzen/precap/tour-manager` | `buildPrecapTour(holiday, options)`: the adapter from a Tour Manager holiday | Anywhere |
-| `@mrzen/precap/react` | `PrecapLauncher`: the sticky button and the lazily loaded overlay | Browser (client component) |
+| `@mrzen/precap/tour-manager` | `buildPrecapTour(holiday, options)`: the adapter from a Tour Manager holiday; `fetchTourManagerHoliday({ connection, slug, init })`: fetches one with retries, extras order and excursion prices | Anywhere with `fetch` |
+| `@mrzen/precap/react` | `PrecapLauncher`: the sticky button and the lazily loaded overlay; `PrecapExplorer`: the overlay alone, open at once, for hosts that draw their own button (the hosted embed) | Browser (client component) |
 | `@mrzen/precap/server` | `readPrecapChatRequest`, `streamPrecapAnswer` (Claude, with rules fallback), chat pass and Turnstile helpers | Node |
 | `@mrzen/precap/scss/precap.scss` | Styles, themed through `--precap-*` custom properties | Sass |
 
@@ -45,7 +55,8 @@ Peer dependencies: `react` and `react-dom` 19, `@heroicons/react` 2, and `@anthr
        challenge, // bot check: { enabled, render, getToken, reset }
        saveTrip, // (trip, challengeId) => Promise<boolean>; omit to keep saves on the device
        onEvent, // analytics; defaults to a `precap` event on window.dataLayer
-       booking: { sectionId: "dates-prices" },
+       booking: { sectionId: "dates-prices" }, // or { onSeeDates(month) } to handle it yourself
+       pageUrl, // the tour page's absolute URL; needed inside an iframe
      }}
    />
    ```
