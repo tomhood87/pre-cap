@@ -241,6 +241,12 @@ $te-launcher: ".precap-launcher";
     position: relative;
     width: min(460px, 100%);
     outline: none;
+
+    // The dialog takes focus when it opens; the card is its own frame, so no
+    // ring around it (it outranks the `.precap :focus-visible` rule above).
+    &:focus-visible {
+      outline: none;
+    }
   }
 
   @include element("card") {
@@ -352,6 +358,11 @@ $te-launcher: ".precap-launcher";
     text-shadow: 0 2px 20px rgb(0 0 0 / 50%);
     text-wrap: balance;
     outline: none;
+
+    // Focused by script on each step for screen readers; not a control.
+    &:focus-visible {
+      outline: none;
+    }
   }
 
   @include element("big") {
@@ -567,9 +578,16 @@ $te-launcher: ".precap-launcher";
     display: flex;
     flex: 1;
     flex-direction: column;
-    justify-content: center;
+    // `safe`: when a step is taller than the card it scrolls from the top
+    // rather than centring its first row out of reach.
+    justify-content: safe center;
     gap: 12px;
     min-height: 0;
+    // Room inside the scroll area for a chosen tile's lift, ring and shadow,
+    // which `overflow` would otherwise clip; the negative margin keeps the
+    // layout where it was.
+    margin: -8px;
+    padding: 8px;
     overflow: auto;
     scrollbar-width: none;
   }
@@ -1130,25 +1148,33 @@ $te-launcher: ".precap-launcher";
 
   @include element("strip") {
     display: flex;
-    gap: 6px;
+    flex: none;
+    gap: 8px;
     margin-bottom: 10px;
   }
 
   @include element("thumb") {
     flex: 1;
-    height: 40px;
+    min-width: 0;
+    height: 64px;
     padding: 0;
-    border: 2px solid rgb(255 255 255 / 35%);
-    border-radius: 9px;
-    background: center / cover no-repeat;
+    border: 2px solid rgb(255 255 255 / 40%);
+    border-radius: 12px 12px 12px 4px;
+    background: var(--precap-ink-raised) center / cover no-repeat;
+    box-shadow: 0 6px 16px rgb(0 0 0 / 30%);
     cursor: pointer;
-    opacity: .8;
-    transition: transform .2s ease, border-color .2s ease, opacity .2s ease;
+    opacity: .85;
+    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease, opacity .2s ease;
+
+    &:hover {
+      opacity: 1;
+    }
 
     &.is-on {
       border-color: var(--precap-accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--precap-accent) 35%, transparent), 0 6px 16px rgb(0 0 0 / 30%);
       opacity: 1;
-      transform: translateY(-3px);
+      transform: translateY(-2px);
     }
   }
 
@@ -1272,18 +1298,36 @@ $te-launcher: ".precap-launcher";
     }
   }
 
+  // On a short card the day's text gives way (it is an excerpt already), so
+  // the photos and the extras below it always show whole.
   @include element("daytext") {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    // At the least two lines of text, and the stay and meals lines whole.
+    min-height: 40px;
     margin-bottom: 10px;
+    overflow: hidden;
 
+    &:has(#{$te}__stay) {
+      min-height: 94px;
+    }
+
+    // Only the paragraph gives way.
     p {
+      flex: 0 1 auto;
+      min-height: 2.84em;
       margin: 0;
+      overflow: hidden;
       font-size: 13.5px;
       line-height: 1.42;
+      mask-image: linear-gradient(180deg, #000 calc(100% - .5em), transparent);
     }
   }
 
   @include element("stay") {
     display: flex;
+    flex: none;
     flex-direction: column;
     gap: 2px;
     margin-top: 8px;
@@ -1303,7 +1347,8 @@ $te-launcher: ".precap-launcher";
 
   @include element("extras") {
     display: flex;
-    gap: 9px;
+    flex: none;
+    gap: 10px;
     margin: 0 -18px;
     padding: 2px 18px 6px;
     overflow-x: auto;
@@ -1315,12 +1360,12 @@ $te-launcher: ".precap-launcher";
   @include element("extra") {
     position: relative;
     flex: none;
-    width: 140px;
-    height: 112px;
+    width: 172px;
+    height: 128px;
     padding: 0;
     overflow: hidden;
-    border: 2px solid rgb(255 255 255 / 28%);
-    border-radius: 16px;
+    border: 2px solid rgb(255 255 255 / 40%);
+    border-radius: 16px 16px 16px 4px;
     background: var(--precap-ink-raised) center / cover no-repeat;
     color: var(--precap-white);
     text-align: left;
@@ -1335,24 +1380,46 @@ $te-launcher: ".precap-launcher";
       content: "";
     }
 
+    // One extra on the day: a full-width card, so the photo reads clearly.
+    &:only-child {
+      width: 100%;
+    }
+
     span {
       position: absolute;
-      right: 9px;
-      bottom: 30px;
-      left: 9px;
-      font-size: 12.5px;
+      right: 10px;
+      bottom: 38px;
+      left: 10px;
+      display: -webkit-box;
+      overflow: hidden;
+      font-size: 13.5px;
       font-weight: 700;
-      line-height: 1.15;
+      line-height: 1.2;
+      text-shadow: 0 1px 8px rgb(0 0 0 / 60%);
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
     }
 
     b {
       position: absolute;
-      bottom: 8px;
-      left: 9px;
-      padding: 3px 9px;
+      bottom: 9px;
+      left: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
       border-radius: 999px;
-      background: rgb(255 255 255 / 20%);
+      background: rgb(255 255 255 / 22%);
       font-size: 12px;
+      backdrop-filter: blur(6px);
+
+      small {
+        padding-left: 6px;
+        border-left: 1px solid currentcolor;
+        font-size: 11px;
+        font-weight: 600;
+        opacity: .85;
+      }
     }
 
     #{$te}__tick {
@@ -1897,6 +1964,34 @@ $te-launcher: ".precap-launcher";
     #{$te}__wizard-head,
     #{$te}__topbar {
       padding-right: 50px;
+    }
+  }
+
+  // Short screens: compact photos and extras, so a day still fits whole.
+  @media (height <= 760px) {
+    #{$te}__raillabel {
+      display: none;
+    }
+
+    #{$te}__sticker {
+      margin-bottom: 4px;
+    }
+
+    #{$te}__strip {
+      margin-bottom: 8px;
+    }
+
+    #{$te}__thumb {
+      height: 48px;
+    }
+
+    #{$te}__extra {
+      height: 100px;
+
+      span {
+        bottom: 34px;
+        -webkit-line-clamp: 1;
+      }
     }
   }
 }

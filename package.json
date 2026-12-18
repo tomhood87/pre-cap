@@ -1,6 +1,6 @@
 {
   "name": "@mrzen/precap",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Precap: a tour's itinerary told as a personal, shareable story, with a chat grounded in the tour's own data.",
   "private": true,
   "type": "module",
