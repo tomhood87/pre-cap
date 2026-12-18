@@ -123,7 +123,7 @@ export const PrecapDaySlide = ({
               className={`precap__thumb${index === photoIndex ? " is-on" : ""}`}
               aria-label={`Photo ${index + 1}: ${photoCaption(tour, entry)}`}
               aria-current={index === photoIndex}
-              style={{ backgroundImage: `url("${photoUrl(tour, entry, 120, 80)}")` }}
+              style={{ backgroundImage: `url("${photoUrl(tour, entry, 320, 176)}")` }}
               onClick={() => onPhoto(index)}
             />
           ))}
@@ -159,7 +159,7 @@ export const PrecapDaySlide = ({
 
               const isOn = selected.includes(id);
               const price = formatPrice(excursionPrice(tour, excursion, answers.month));
-              const url = photoUrl(tour, excursion.photo, 280, 230);
+              const url = photoUrl(tour, excursion.photo, 400, 264);
               return (
                 <button
                   key={id}
@@ -174,7 +174,10 @@ export const PrecapDaySlide = ({
                     {isOn ? <CheckIcon /> : null}
                   </i>
                   <span>{excursion.name}</span>
-                  <b>{price}</b>
+                  <b>
+                    {price}
+                    <small>{isOn ? "Added" : "Add"}</small>
+                  </b>
                 </button>
               );
             })}
