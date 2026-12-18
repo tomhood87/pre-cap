@@ -7,6 +7,7 @@ import {
   EnvelopeIcon,
   LinkIcon,
   PaperAirplaneIcon,
+  PlayIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import {
@@ -794,8 +795,29 @@ export const PrecapShare = ({ tour, answers, selected, favourites, view, draft, 
             >
               <LinkIcon aria-hidden="true" />
               <span>
-                <b>{shareLink.link ? "Link copied" : "Copy link"}</b>
+                <b>Copy link</b>
                 <small>{shareLink.link?.url ?? "Anyone with it can play your trip"}</small>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                // Open the tab straight away so the browser allows it, then point it at the reel.
+                const tab = window.open("", "_blank");
+                const link = await shareLink.ensure(MENU_CHALLENGE);
+                if (link && tab) {
+                  tab.opener = null;
+                  tab.location.href = link.reel;
+                  trackPrecap("share", tour.code, { channel: "reel" });
+                } else {
+                  tab?.close();
+                }
+              }}
+            >
+              <PlayIcon aria-hidden="true" />
+              <span>
+                <b>Watch the flat reel</b>
+                <small>A self-playing version to show or record</small>
               </span>
             </button>
             {saveTrip ? (

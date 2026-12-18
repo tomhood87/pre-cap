@@ -61,6 +61,8 @@ export type PrecapShareLink = {
   id: string;
   /** The page a friend opens: it plays this trip, whatever has changed since. */
   url: string;
+  /** The flat, self-playing version of the trip (no interaction needed). */
+  reel: string;
   /** One picture per social format, ready to post or download. */
   images: Record<PrecapShareFormat, string>;
 };
