@@ -1,0 +1,68 @@
+{
+  "name": "@mrzen/precap",
+  "version": "0.1.0",
+  "description": "Precap: a tour's itinerary told as a personal, shareable story, with a chat grounded in the tour's own data.",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "sideEffects": [
+    "*.scss"
+  ],
+  "files": [
+    "dist",
+    "scss",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./tour-manager": {
+      "types": "./dist/tour-manager/index.d.ts",
+      "default": "./dist/tour-manager/index.js"
+    },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "default": "./dist/server/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./scss/*": "./scss/*",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json && node scripts/fix-declarations.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "check:scss": "sass --no-source-map scss/precap.scss > /dev/null",
+    "pack:vendor": "npm run build && mkdir -p .packs && npm pack --pack-destination ./.packs"
+  },
+  "peerDependencies": {
+    "@anthropic-ai/sdk": "^1.13.0",
+    "@heroicons/react": "^2.2.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@anthropic-ai/sdk": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "1.13.0",
+    "@heroicons/react": "2.2.0",
+    "@types/node": "24.13.3",
+    "@types/react": "19.2.8",
+    "@types/react-dom": "19.2.3",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "sass": "1.98.0",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

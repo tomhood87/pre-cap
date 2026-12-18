@@ -1,0 +1,2030 @@
+/* ==============================================================================
+// File:        precap.scss
+// Package:     @mrzen/precap
+// Synopsis:    Precap launcher and story overlay - SASS
+//
+// Theme it by overriding the `--precap-*` custom properties on `.precap` and
+// `.precap-launcher`; the defaults are the Llama Travel palette.
+//============================================================================ */
+
+@use "mixins" as *;
+
+$te: ".precap";
+$te-launcher: ".precap-launcher";
+
+.precap,
+.precap-launcher {
+  --precap-ink: #003747;
+  --precap-ink-raised: #004e63;
+  --precap-ink-light: #00647f;
+  --precap-accent: #ebd334;
+  --precap-added: #61bd8f;
+  --precap-love: #eb6387;
+  --precap-error: #f28fa8;
+  --precap-paper: #f5f3f4;
+  --precap-stamp: #a30b36;
+  --precap-stamp-line: #e88099;
+  --precap-white: #fff;
+  --precap-line: rgb(255 255 255 / 22%);
+  --precap-mute: rgb(255 255 255 / 78%);
+  --precap-glass: color-mix(in srgb, var(--precap-ink) 74%, transparent);
+  --precap-display: georgia, serif;
+  --precap-body: system-ui, sans-serif;
+  --precap-launcher-radius: 25px;
+  --precap-launcher-z: 20;
+
+  // Above Bootstrap's modal layer (1055), which many sites' own modals use.
+  --precap-z: 1060;
+}
+
+/* ==============================================================================
+// Launcher
+//============================================================================ */
+
+.precap-launcher {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  z-index: var(--precap-launcher-z);
+  display: flex;
+  align-items: center;
+  transform: translateY(-50%);
+  transition: transform .35s ease, opacity .35s ease;
+
+  /* ==============================================================================
+  // Elements
+  //============================================================================ */
+
+  @include element("button") {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 16px 6px 6px;
+    border: 0;
+    border-radius: var(--precap-launcher-radius) 0 0 var(--precap-launcher-radius);
+    background: var(--precap-ink);
+    color: var(--precap-white);
+    font-family: var(--precap-body);
+    text-align: left;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 28%);
+    cursor: pointer;
+    transition: padding .2s ease, background .2s ease;
+
+    // The square side sits on the screen edge, so the pill grows from there.
+    &:hover {
+      padding-right: 22px;
+      background: var(--precap-ink-raised);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--precap-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  @include element("photo") {
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 46px;
+    border: 2px solid var(--precap-white);
+    border-radius: 50%;
+    background: var(--precap-ink-raised) center / cover no-repeat;
+  }
+
+  @include element("icon") {
+    position: absolute;
+    right: -6px;
+    bottom: -4px;
+    width: 22px;
+    height: 22px;
+    padding: 3px;
+    border-radius: 50%;
+    background: var(--precap-accent);
+    color: var(--precap-ink);
+  }
+
+  @include element("text") {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+
+    b {
+      font-family: var(--precap-display);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    small {
+      font-size: 12px;
+      color: var(--precap-mute);
+    }
+  }
+
+  @include element("tip") {
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 12px);
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    width: max-content;
+    max-width: 220px;
+    margin: 0;
+    padding: 10px 10px 10px 14px;
+    border-radius: 10px;
+    background: var(--precap-white);
+    color: var(--precap-ink);
+    font-size: 13px;
+    line-height: 1.3;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 22%);
+    transform: translateY(-50%);
+    animation: mz-te-tip-in .4s ease both;
+
+    &::before {
+      position: absolute;
+      top: 50%;
+      right: -6px;
+      width: 12px;
+      height: 12px;
+      background: inherit;
+      transform: translateY(-50%) rotate(45deg);
+      content: "";
+    }
+  }
+
+  @include element("tip-close") {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    padding: 3px;
+    border: 0;
+    border-radius: 50%;
+    background: #f5f5f5;
+    color: var(--precap-ink);
+    cursor: pointer;
+  }
+
+  /* ==============================================================================
+  // Modifiers
+  //============================================================================ */
+
+  @include modifier("nudge") {
+    #{$te-launcher}__button {
+      animation: mz-te-nudge 5s ease-in-out .2s 4;
+    }
+
+    #{$te-launcher}__photo::after {
+      position: absolute;
+      inset: -6px;
+      border: 2px solid var(--precap-accent);
+      border-radius: 50%;
+      animation: mz-te-ring 2.5s ease-out .2s 8;
+      content: "";
+      opacity: 0;
+    }
+  }
+
+  @include modifier("hidden") {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(110%, -50%);
+  }
+
+  @media (width <= 767.98px) {
+    #{$te-launcher}__button {
+      padding: 5px 9px 5px 5px;
+    }
+
+    #{$te-launcher}__text {
+      display: none;
+    }
+
+    #{$te-launcher}__tip {
+      max-width: 180px;
+    }
+  }
+}
+
+/* ==============================================================================
+// Overlay
+//============================================================================ */
+
+.precap {
+  position: fixed;
+  inset: 0;
+  z-index: var(--precap-z);
+  display: grid;
+  place-items: center;
+  padding: 16px 72px;
+  background: color-mix(in srgb, #000 72%, transparent);
+  backdrop-filter: blur(6px);
+  font-family: var(--precap-body);
+  font-size: 15px;
+  line-height: 1.45;
+  animation: mz-te-fade .3s ease both;
+
+  :focus-visible {
+    outline: 3px solid var(--precap-accent);
+    outline-offset: 2px;
+  }
+
+  /* ==============================================================================
+  // Elements
+  //============================================================================ */
+
+  /* ------------------------------------------------------------------------------
+  // Frame
+  //---------------------------------------------------------------------------- */
+
+  @include element("dialog") {
+    position: relative;
+    width: min(460px, 100%);
+    outline: none;
+  }
+
+  @include element("card") {
+    position: relative;
+    height: min(780px, calc(100dvh - 32px));
+    min-height: min(620px, calc(100dvh - 32px));
+
+    // `clip` rather than `hidden`: focusing a field must not scroll the card.
+    overflow: clip;
+    border-radius: 28px;
+    background: var(--precap-ink);
+    color: var(--precap-white);
+    box-shadow: 0 30px 80px rgb(0 0 0 / 55%), 0 0 0 1px var(--precap-line);
+    isolation: isolate;
+    user-select: none;
+
+    input,
+    textarea {
+      user-select: text;
+    }
+  }
+
+  @include element("close") {
+    position: absolute;
+    top: 0;
+    right: -60px;
+    z-index: 12;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--precap-line);
+    border-radius: 50%;
+    background: var(--precap-glass);
+    color: var(--precap-white);
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+
+    svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    &:hover {
+      background: var(--precap-ink-raised);
+    }
+  }
+
+  @include element("backdrop") {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  @include element("photo") {
+    position: absolute;
+    inset: 0;
+    background: center / cover no-repeat;
+    animation: mz-te-fade 1s ease both;
+    will-change: transform, opacity;
+
+    @include modifier("zoom") {
+      animation: mz-te-fade 1s ease both, mz-te-ken-burns 18s ease-out both;
+    }
+  }
+
+  @include element("scrim") {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--precap-ink) 78%, transparent) 0,
+        color-mix(in srgb, var(--precap-ink) 25%, transparent) 38%,
+        color-mix(in srgb, var(--precap-ink) 38%, transparent) 60%,
+        color-mix(in srgb, var(--precap-ink) 94%, transparent) 100%
+      );
+    transition: background .6s ease;
+  }
+
+  @include element("screen") {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ------------------------------------------------------------------------------
+  // Shared type and controls
+  //---------------------------------------------------------------------------- */
+
+  @include element("eyebrow") {
+    color: color-mix(in srgb, var(--precap-accent) 75%, var(--precap-white));
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    text-shadow: 0 1px 10px rgb(0 0 0 / 60%);
+  }
+
+  @include element("question") {
+    margin: 6px 0 0;
+    font-family: var(--precap-display);
+    font-size: clamp(26px, 7.5vw, 34px);
+    font-weight: 800;
+    line-height: 1.08;
+    text-shadow: 0 2px 20px rgb(0 0 0 / 50%);
+    text-wrap: balance;
+    outline: none;
+  }
+
+  @include element("big") {
+    margin: 10px 0 8px;
+    font-family: var(--precap-display);
+    font-size: clamp(30px, 8.6vw, 40px);
+    font-weight: 800;
+    line-height: 1.04;
+    text-shadow: 0 2px 24px rgb(0 0 0 / 60%);
+    text-wrap: balance;
+
+    em {
+      color: var(--precap-accent);
+    }
+
+    @include modifier("sm") {
+      font-size: clamp(26px, 7.2vw, 33px);
+    }
+  }
+
+  @include element("hint") {
+    margin: 2px 2px 0;
+    color: var(--precap-mute);
+    font-size: 12.5px;
+    text-shadow: 0 1px 8px rgb(0 0 0 / 60%);
+
+    @include modifier("centre") {
+      margin-top: 10px;
+      text-align: center;
+    }
+  }
+
+  @include element("cap") {
+    margin: 4px 0 0;
+    color: var(--precap-mute);
+    font-size: 11.5px;
+    letter-spacing: .02em;
+    text-shadow: 0 1px 8px rgb(0 0 0 / 70%);
+
+    @include modifier("centre") {
+      text-align: center;
+    }
+  }
+
+  @include element("spacer") {
+    flex: 1;
+    min-height: 4px;
+  }
+
+  @include element("glass") {
+    padding: 12px 14px;
+    border: 1px solid var(--precap-line);
+    border-radius: 18px;
+    background: var(--precap-glass);
+    backdrop-filter: blur(10px);
+  }
+
+  @include element("btn") {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 13px 22px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--precap-accent);
+    color: var(--precap-ink);
+    font-family: var(--precap-body);
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform .15s ease, background .15s ease;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    &:hover {
+      background: color-mix(in srgb, var(--precap-accent) 82%, var(--precap-white));
+      color: var(--precap-ink);
+    }
+
+    &:active {
+      transform: scale(.97);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: .45;
+    }
+
+    @include modifier("ghost") {
+      border: 1px solid var(--precap-line);
+      background: rgb(255 255 255 / 14%);
+      color: var(--precap-white);
+      backdrop-filter: blur(8px);
+
+      &:hover {
+        background: rgb(255 255 255 / 24%);
+        color: var(--precap-white);
+      }
+    }
+
+    @include modifier("main") {
+      flex: 1;
+    }
+
+    @include modifier("grow") {
+      flex: 1;
+      min-width: 0;
+    }
+
+    @include modifier("icon") {
+      flex: none;
+      width: 46px;
+      height: 46px;
+      padding: 0;
+    }
+
+    @include modifier("hidden") {
+      visibility: hidden;
+    }
+  }
+
+  @include element("chip") {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--precap-line);
+    border-radius: 50%;
+    background: var(--precap-glass);
+    color: var(--precap-white);
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    &[aria-pressed="true"] {
+      border-color: var(--precap-accent);
+      background: var(--precap-accent);
+      color: var(--precap-ink);
+    }
+  }
+
+  @include element("tick") {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1.5px solid rgb(255 255 255 / 75%);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--precap-ink) 55%, transparent);
+    transition: background .2s ease, border-color .2s ease;
+
+    svg {
+      width: 14px;
+      height: 14px;
+      color: var(--precap-ink);
+    }
+  }
+
+  @include element("visually-hidden") {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ------------------------------------------------------------------------------
+  // Wizard
+  //---------------------------------------------------------------------------- */
+
+  @include element("wizard") {
+    gap: 12px;
+    padding: 22px 20px 20px;
+  }
+
+  @include element("wizard-head") {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  @include element("dots") {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+
+    i {
+      width: 22px;
+      height: 4px;
+      border-radius: 4px;
+      background: rgb(255 255 255 / 30%);
+
+      &.is-on {
+        background: var(--precap-accent);
+      }
+    }
+  }
+
+  @include element("wizard-body") {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: none;
+  }
+
+  @include element("wizard-foot") {
+    display: flex;
+    gap: 10px;
+  }
+
+  @include element("months") {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  @include element("option") {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 12px;
+    border: 1.5px solid var(--precap-line);
+    border-radius: 16px;
+    background: var(--precap-glass);
+    color: var(--precap-white);
+    font-family: var(--precap-body);
+    text-align: left;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: border-color .15s ease, background .15s ease;
+
+    &:hover {
+      border-color: color-mix(in srgb, var(--precap-accent) 70%, transparent);
+    }
+
+    &[aria-pressed="true"] {
+      border-color: var(--precap-accent);
+      background: color-mix(in srgb, var(--precap-accent) 24%, var(--precap-ink));
+    }
+
+    @include modifier("month") {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+
+      b {
+        font-family: var(--precap-display);
+        font-size: 16px;
+        font-weight: 800;
+      }
+
+      em {
+        font-size: 11px;
+        font-style: normal;
+        color: var(--precap-mute);
+      }
+
+      span {
+        font-size: 12px;
+        color: var(--precap-mute);
+      }
+    }
+
+    @include modifier("pill") {
+      flex: 1 1 auto;
+      justify-content: center;
+      padding: 9px 14px;
+      border-radius: 999px;
+      text-align: center;
+    }
+  }
+
+  @include element("tiles") {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  @include element("tile") {
+    position: relative;
+    height: clamp(104px, 17dvh, 150px);
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid transparent;
+    border-radius: 18px;
+    background: var(--precap-ink-raised) center / cover no-repeat;
+    color: var(--precap-white);
+    text-align: left;
+    cursor: pointer;
+    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+
+    &::before {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--precap-ink) 92%, transparent));
+      content: "";
+    }
+
+    &:hover {
+      transform: translateY(-2px) rotate(-.6deg);
+    }
+
+    #{$te}__tick {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+    }
+
+    &[aria-pressed="true"] {
+      border-color: var(--precap-accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--precap-accent) 35%, transparent), 0 12px 26px rgb(0 0 0 / 45%);
+      transform: scale(1.02);
+
+      #{$te}__tick {
+        border-color: var(--precap-accent);
+        background: var(--precap-accent);
+      }
+    }
+
+    @include modifier("plain") {
+      background: linear-gradient(135deg, var(--precap-ink-light), var(--precap-ink));
+    }
+  }
+
+  @include element("tile-text") {
+    position: absolute;
+    right: 11px;
+    bottom: 9px;
+    left: 11px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+
+    small {
+      display: block;
+      margin-top: 1px;
+      color: rgb(255 255 255 / 82%);
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+  }
+
+  @include element("details") {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  @include element("group") {
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      margin: 0 2px 6px;
+      color: var(--precap-mute);
+      font-size: 13px;
+    }
+  }
+
+  @include element("row") {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  @include element("field") {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    label {
+      color: var(--precap-mute);
+      font-size: 13px;
+    }
+
+    input {
+      padding: 11px 14px;
+      border: 1.5px solid var(--precap-line);
+      border-radius: 14px;
+      background: var(--precap-glass);
+      color: var(--precap-white);
+      font: inherit;
+    }
+  }
+
+  /* ------------------------------------------------------------------------------
+  // Build
+  //---------------------------------------------------------------------------- */
+
+  @include element("build") {
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 24px;
+    text-align: center;
+  }
+
+  @include element("developing") {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    max-width: 380px;
+  }
+
+  @include element("polaroid") {
+    position: relative;
+    padding: 6px 6px 22px;
+    border-radius: 3px;
+    background: var(--precap-white);
+    box-shadow: 0 8px 20px rgb(0 0 0 / 45%);
+    transform: rotate(var(--precap-tilt, 0deg));
+
+    div {
+      aspect-ratio: 1;
+      background: center / cover no-repeat;
+      filter: blur(14px) grayscale(1) brightness(1.4);
+      transition: filter 1.2s ease;
+    }
+
+    span {
+      position: absolute;
+      right: 4px;
+      bottom: 3px;
+      left: 4px;
+      overflow: hidden;
+      color: var(--precap-ink);
+      font-family: var(--precap-display);
+      font-size: 12px;
+      font-style: italic;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &.is-developed div {
+      filter: none;
+    }
+
+    @include modifier("drop") {
+      position: absolute;
+      top: var(--precap-top);
+      left: var(--precap-left);
+      width: 38%;
+      padding: 7px 7px 26px;
+      box-shadow: 0 14px 30px rgb(0 0 0 / 50%);
+      animation: mz-te-drop .8s cubic-bezier(.2, .9, .3, 1.2) var(--precap-delay) both;
+
+      div {
+        filter: none;
+      }
+
+      span {
+        bottom: 4px;
+        font-size: 14px;
+      }
+    }
+  }
+
+  @include element("steps") {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    max-width: 330px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    text-align: left;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: rgb(255 255 255 / 55%);
+      font-size: 14px;
+      transition: color .3s ease;
+    }
+
+    i {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border: 1.5px solid rgb(255 255 255 / 40%);
+      border-radius: 50%;
+    }
+
+    .is-running {
+      color: var(--precap-white);
+
+      i {
+        border-color: var(--precap-accent);
+        border-top-color: transparent;
+        animation: mz-te-spin .8s linear infinite;
+      }
+    }
+
+    .is-done {
+      color: var(--precap-white);
+
+      i {
+        border-color: var(--precap-added);
+        background: var(--precap-added);
+
+        &::after {
+          width: 5px;
+          height: 9px;
+          border: solid var(--precap-ink);
+          border-width: 0 2px 2px 0;
+          transform: rotate(45deg) translate(-1px, -1px);
+          content: "";
+        }
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------------------
+  // Story chrome
+  //---------------------------------------------------------------------------- */
+
+  @include element("bars") {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    left: 14px;
+    z-index: 6;
+    display: flex;
+    gap: 4px;
+
+    i {
+      flex: 1;
+      height: 3px;
+      overflow: hidden;
+      border-radius: 3px;
+      background: rgb(255 255 255 / 35%);
+    }
+
+    b {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: var(--precap-white);
+    }
+  }
+
+  @include element("topbar") {
+    position: absolute;
+    top: 24px;
+    right: 14px;
+    left: 14px;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  @include element("who") {
+    min-width: 0;
+    margin-right: auto;
+    padding: 6px 12px;
+    overflow: hidden;
+    border: 1px solid var(--precap-line);
+    border-radius: 999px;
+    background: var(--precap-glass);
+    font-size: 13px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    backdrop-filter: blur(8px);
+  }
+
+  @include element("total") {
+    flex: none;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--precap-accent);
+    color: var(--precap-ink);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: transform .2s ease;
+
+    &.is-bumped {
+      transform: scale(1.14);
+    }
+  }
+
+  @include element("tap") {
+    position: absolute;
+    top: 70px;
+    bottom: 78px;
+    z-index: 3;
+    cursor: pointer;
+    touch-action: manipulation;
+
+    @include modifier("prev") {
+      left: 0;
+      width: 32%;
+    }
+
+    @include modifier("next") {
+      right: 0;
+      width: 68%;
+    }
+  }
+
+  @include element("slide") {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 72px 18px 76px;
+    pointer-events: none;
+
+    > * {
+      animation: mz-te-rise .6s ease both;
+    }
+
+    > :nth-child(2) {
+      animation-delay: .08s;
+    }
+
+    > :nth-child(3) {
+      animation-delay: .16s;
+    }
+
+    > :nth-child(4) {
+      animation-delay: .24s;
+    }
+
+    > :nth-child(5) {
+      animation-delay: .32s;
+    }
+
+    > :nth-child(6) {
+      animation-delay: .4s;
+    }
+
+    a,
+    button,
+    input,
+    label {
+      pointer-events: auto;
+    }
+  }
+
+  @include element("askbar") {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    left: 14px;
+    z-index: 6;
+    display: flex;
+    gap: 8px;
+  }
+
+  @include element("fly") {
+    position: absolute;
+    z-index: 20;
+    color: var(--precap-white);
+    font-family: var(--precap-display);
+    font-size: 22px;
+    font-weight: 800;
+    text-shadow: 0 2px 12px rgb(0 0 0 / 60%);
+    pointer-events: none;
+    animation: mz-te-fly 1s ease-out forwards;
+  }
+
+  /* ------------------------------------------------------------------------------
+  // Slides
+  //---------------------------------------------------------------------------- */
+
+  @include element("polaroids") {
+    position: relative;
+    height: 215px;
+    margin: 8px 0;
+  }
+
+  @include element("trio") {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+
+    div {
+      padding: 10px 8px;
+      border: 1px solid var(--precap-line);
+      border-radius: 16px;
+      background: var(--precap-glass);
+      text-align: center;
+      backdrop-filter: blur(8px);
+    }
+
+    b {
+      display: block;
+      color: var(--precap-accent);
+      font-family: var(--precap-display);
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    span {
+      color: var(--precap-mute);
+      font-size: 12px;
+    }
+  }
+
+  @include element("caprow") {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  @include element("capchip") {
+    min-width: 0;
+    padding: 6px 12px;
+    overflow: hidden;
+    border: 1px solid var(--precap-line);
+    border-radius: 999px;
+    background: var(--precap-glass);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    backdrop-filter: blur(8px);
+  }
+
+  @include element("heart") {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-left: auto;
+    padding: 0;
+    border: 1px solid var(--precap-line);
+    border-radius: 50%;
+    background: var(--precap-glass);
+    color: var(--precap-white);
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    &.is-on {
+      color: var(--precap-love);
+      animation: mz-te-pop .45s ease;
+    }
+  }
+
+  @include element("strip") {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  @include element("thumb") {
+    flex: 1;
+    height: 40px;
+    padding: 0;
+    border: 2px solid rgb(255 255 255 / 35%);
+    border-radius: 9px;
+    background: center / cover no-repeat;
+    cursor: pointer;
+    opacity: .8;
+    transition: transform .2s ease, border-color .2s ease, opacity .2s ease;
+
+    &.is-on {
+      border-color: var(--precap-accent);
+      opacity: 1;
+      transform: translateY(-3px);
+    }
+  }
+
+  @include element("daytop") {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  @include element("dayname") {
+    font-family: var(--precap-display);
+    font-size: 64px;
+    font-style: italic;
+    font-weight: 800;
+    line-height: .92;
+    letter-spacing: -.02em;
+    text-shadow: 0 3px 28px rgb(0 0 0 / 65%);
+
+    @include modifier("sm") {
+      font-size: 44px;
+      line-height: 1;
+    }
+  }
+
+  @include element("daytitle") {
+    max-width: 26ch;
+    margin-top: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-shadow: 0 1px 14px rgb(0 0 0 / 70%);
+  }
+
+  @include element("stamp") {
+    display: grid;
+    flex: none;
+    place-content: center;
+    width: 74px;
+    height: 74px;
+    border: 2.5px dashed var(--precap-accent);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--precap-ink) 55%, transparent);
+    text-align: center;
+    transform: rotate(11deg);
+    backdrop-filter: blur(6px);
+
+    small {
+      color: var(--precap-accent);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+
+    b {
+      font-family: var(--precap-display);
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1;
+    }
+  }
+
+  @include element("rail") {
+    display: flex;
+    gap: 3px;
+    margin-top: 12px;
+
+    i {
+      flex: 1;
+      height: 6px;
+      border-radius: 3px;
+      background: rgb(255 255 255 / 28%);
+
+      &.is-optional {
+        border: 1.5px dashed rgb(255 255 255 / 60%);
+        background: none;
+      }
+
+      &.is-done {
+        background: rgb(255 255 255 / 80%);
+      }
+
+      &.is-now {
+        background: var(--precap-accent);
+        box-shadow: 0 0 10px var(--precap-accent);
+      }
+    }
+  }
+
+  @include element("raillabel") {
+    margin-top: 5px;
+    color: rgb(255 255 255 / 75%);
+    font-size: 10.5px;
+    text-shadow: 0 1px 8px rgb(0 0 0 / 70%);
+  }
+
+  @include element("sticker") {
+    align-self: flex-end;
+    max-width: 210px;
+    margin: 0 4px 10px 0;
+    padding: 8px 13px;
+    border-radius: 12px;
+    background: var(--precap-accent);
+    color: var(--precap-ink);
+    font-family: var(--precap-display);
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.15;
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--precap-ink) 55%, transparent);
+    transform: rotate(3deg);
+
+    small {
+      display: block;
+      margin-top: 1px;
+      font-family: var(--precap-body);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .04em;
+      opacity: .78;
+    }
+  }
+
+  @include element("daytext") {
+    margin-bottom: 10px;
+
+    p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.42;
+    }
+  }
+
+  @include element("stay") {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--precap-line);
+    font-size: 12.5px;
+
+    b {
+      margin-right: 6px;
+      color: var(--precap-accent);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+  }
+
+  @include element("extras") {
+    display: flex;
+    gap: 9px;
+    margin: 0 -18px;
+    padding: 2px 18px 6px;
+    overflow-x: auto;
+    pointer-events: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  @include element("extra") {
+    position: relative;
+    flex: none;
+    width: 140px;
+    height: 112px;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid rgb(255 255 255 / 28%);
+    border-radius: 16px;
+    background: var(--precap-ink-raised) center / cover no-repeat;
+    color: var(--precap-white);
+    text-align: left;
+    cursor: pointer;
+    scroll-snap-align: start;
+    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+
+    &::before {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--precap-ink) 5%, transparent) 25%, color-mix(in srgb, var(--precap-ink) 92%, transparent));
+      content: "";
+    }
+
+    span {
+      position: absolute;
+      right: 9px;
+      bottom: 30px;
+      left: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    b {
+      position: absolute;
+      bottom: 8px;
+      left: 9px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgb(255 255 255 / 20%);
+      font-size: 12px;
+    }
+
+    #{$te}__tick {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+    }
+
+    &.is-on {
+      border-color: var(--precap-added);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--precap-added) 35%, transparent);
+      transform: translateY(-3px);
+
+      b,
+      #{$te}__tick {
+        border-color: var(--precap-added);
+        background: var(--precap-added);
+        color: var(--precap-ink);
+      }
+    }
+  }
+
+  @include element("note") {
+    margin: 6px 2px 0;
+    font-size: 13px;
+    text-shadow: 0 1px 10px rgb(0 0 0 / 70%);
+  }
+
+  @include element("map") {
+    width: 100%;
+    max-height: 320px;
+    overflow: visible;
+  }
+
+  @include element("leg") {
+    fill: none;
+    stroke: var(--precap-accent);
+    stroke-dasharray: 100;
+    stroke-linecap: round;
+    stroke-width: 4.5;
+    animation: mz-te-draw 1.4s ease var(--precap-delay) both;
+
+    @include modifier("optional") {
+      stroke-dasharray: 1 7;
+      stroke-width: 3;
+      animation: mz-te-fade .5s ease var(--precap-delay) both;
+    }
+  }
+
+  @include element("pin") {
+    animation: mz-te-pin .5s ease var(--precap-delay) both;
+  }
+
+  @include element("pin-ring") {
+    fill: var(--precap-white);
+  }
+
+  @include element("pin-label") {
+    fill: var(--precap-white);
+    font-family: var(--precap-body);
+    font-size: 11.5px;
+    font-weight: 800;
+    paint-order: stroke;
+    stroke: var(--precap-ink);
+    stroke-width: 3.2;
+  }
+
+  @include element("stars") {
+    display: flex;
+    gap: 2px;
+
+    svg {
+      width: 26px;
+      height: 26px;
+      color: rgb(255 255 255 / 30%);
+
+      &.is-on {
+        color: var(--precap-accent);
+      }
+    }
+  }
+
+  @include element("quote") {
+    margin: 0 0 10px;
+    padding: 14px 16px;
+
+    blockquote {
+      margin: 0;
+      font-family: var(--precap-display);
+      font-size: 17px;
+      font-style: italic;
+      font-weight: 700;
+      line-height: 1.3;
+
+      &::before {
+        content: "\201C";
+      }
+
+      &::after {
+        content: "\201D";
+      }
+    }
+
+    figcaption {
+      margin-top: 8px;
+      color: var(--precap-mute);
+      font-size: 12px;
+    }
+  }
+
+  @include element("linkrow") {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+
+    > * {
+      flex: 1;
+      padding: 11px 12px;
+      font-size: 13.5px;
+    }
+  }
+
+  /* ------------------------------------------------------------------------------
+  // Finish
+  //---------------------------------------------------------------------------- */
+
+  @include element("finish") {
+    flex: 1;
+    min-height: 0;
+    margin: 0 -6px;
+    padding: 0 6px 8px;
+    overflow: auto;
+    pointer-events: auto;
+    scrollbar-width: none;
+  }
+
+  @include element("postcard") {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 12px;
+    margin: 10px 0 4px;
+    padding: 12px;
+    border-radius: 6px;
+    background: var(--precap-paper);
+    color: var(--precap-ink);
+    box-shadow: 0 18px 40px rgb(0 0 0 / 50%);
+    transform: rotate(-1.2deg);
+  }
+
+  @include element("postcard-photos") {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 4px;
+
+    div {
+      aspect-ratio: 4 / 3;
+      border-radius: 2px;
+      background: center / cover no-repeat;
+    }
+
+    @include modifier("grid") {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @include element("postcard-text") {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+
+    p {
+      margin: 0;
+      font-family: var(--precap-display);
+      font-size: 14.5px;
+      font-style: italic;
+      line-height: 1.3;
+    }
+  }
+
+  @include element("postcard-stamp") {
+    display: grid;
+    align-self: flex-end;
+    place-content: center;
+    width: 50px;
+    height: 58px;
+    margin-bottom: 4px;
+    border: 2px dashed var(--precap-stamp-line);
+    background: var(--precap-white);
+    color: var(--precap-stamp);
+    font-family: var(--precap-display);
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.1;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  @include element("summary") {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 3px 12px;
+    margin: 10px 0 0;
+    font-size: 13px;
+
+    dt {
+      color: var(--precap-mute);
+      font-weight: 400;
+    }
+
+    dd {
+      margin: 0;
+      font-weight: 600;
+    }
+  }
+
+  @include element("estimate") {
+    margin-top: 10px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--precap-added);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--precap-added) 18%, var(--precap-glass));
+    backdrop-filter: blur(8px);
+
+    > div {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 2px 0;
+      font-size: 13px;
+    }
+
+    > #{$te}__estimate-total {
+      margin-top: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--precap-line);
+      font-family: var(--precap-display);
+      font-size: 18px;
+      font-weight: 800;
+    }
+  }
+
+  @include element("label") {
+    margin: 14px 0 6px;
+    color: var(--precap-mute);
+    font-size: 10.5px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  @include element("departure") {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    padding: 9px 12px;
+    border: 1px solid var(--precap-line);
+    border-radius: 14px;
+    background: var(--precap-glass);
+
+    b {
+      font-size: 14px;
+    }
+
+    small {
+      display: block;
+      color: var(--precap-mute);
+      font-size: 12px;
+    }
+
+    @include modifier("first") {
+      border-color: var(--precap-accent);
+      background: color-mix(in srgb, var(--precap-accent) 18%, var(--precap-ink));
+    }
+  }
+
+  @include element("badge") {
+    flex: none;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--precap-added) 25%, transparent);
+    color: var(--precap-added);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  @include element("save") {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 14px;
+
+    input[type="email"] {
+      flex: 1;
+      min-width: 0;
+      padding: 11px 14px;
+      border: 1.5px solid var(--precap-line);
+      border-radius: 999px;
+      background: var(--precap-glass);
+      color: var(--precap-white);
+      font: inherit;
+    }
+  }
+
+  @include element("save-row") {
+    display: flex;
+    gap: 8px;
+
+    #{$te}__btn {
+      padding: 11px 18px;
+    }
+  }
+
+  @include element("consent") {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--precap-mute);
+    font-size: 12px;
+  }
+
+  @include element("ok") {
+    margin: 0;
+    color: var(--precap-added);
+    font-size: 13px;
+  }
+
+  @include element("error") {
+    margin: 0;
+    color: var(--precap-error);
+    font-size: 13px;
+  }
+
+  @include element("social") {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+
+    a {
+      padding: 5px 11px;
+      border: 1px solid var(--precap-line);
+      border-radius: 999px;
+      background: var(--precap-glass);
+      color: var(--precap-white);
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+
+      &:hover {
+        background: rgb(255 255 255 / 20%);
+        color: var(--precap-white);
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------------------
+  // Chat
+  //---------------------------------------------------------------------------- */
+
+  @include element("chat") {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    height: 74%;
+    border-top: 1px solid var(--precap-line);
+    border-radius: 24px 24px 0 0;
+    background: var(--precap-ink-raised);
+    box-shadow: 0 -20px 50px rgb(0 0 0 / 50%);
+    transform: translateY(105%);
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1);
+
+    &.is-open {
+      transform: none;
+    }
+  }
+
+  @include element("chat-head") {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px 10px;
+
+    h3 {
+      margin: 0;
+      color: var(--precap-white);
+      font-family: var(--precap-display);
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    small {
+      display: block;
+      color: var(--precap-mute);
+      font-size: 12px;
+    }
+
+    #{$te}__chip {
+      margin-left: auto;
+    }
+  }
+
+  @include element("messages") {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px 16px;
+    overflow: auto;
+    user-select: text;
+  }
+
+  @include element("message") {
+    max-width: 86%;
+    margin: 0;
+    padding: 9px 13px;
+    border-radius: 16px;
+    font-size: 14px;
+    white-space: pre-wrap;
+
+    @include modifier("user") {
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+      background: var(--precap-accent);
+      color: var(--precap-ink);
+      font-weight: 600;
+    }
+
+    @include modifier("assistant") {
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+      background: rgb(255 255 255 / 12%);
+    }
+  }
+
+  @include element("suggestions") {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 16px;
+
+    button {
+      padding: 6px 11px;
+      border: 1px solid var(--precap-line);
+      border-radius: 999px;
+      background: rgb(255 255 255 / 7%);
+      color: var(--precap-white);
+      font-size: 12px;
+      cursor: pointer;
+
+      &:hover {
+        background: rgb(255 255 255 / 18%);
+      }
+    }
+  }
+
+  @include element("turnstile") {
+    padding: 0 16px;
+  }
+
+  @include element("chat-form") {
+    display: flex;
+    gap: 8px;
+    padding: 8px 16px 14px;
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 11px 14px;
+      border: 1.5px solid var(--precap-line);
+      border-radius: 999px;
+      background: var(--precap-glass);
+      color: var(--precap-white);
+      font: inherit;
+    }
+  }
+
+  /* ==============================================================================
+  // Modifiers
+  //============================================================================ */
+
+  #{$te}__backdrop--dim #{$te}__scrim {
+    background:
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--precap-ink) 84%, transparent),
+        color-mix(in srgb, var(--precap-ink) 70%, transparent) 50%,
+        color-mix(in srgb, var(--precap-ink) 94%, transparent)
+      );
+  }
+
+  input::placeholder {
+    color: rgb(255 255 255 / 50%);
+  }
+
+  @media (width <= 575.98px) {
+    padding: 0;
+
+    #{$te}__dialog {
+      width: 100%;
+    }
+
+    #{$te}__card {
+      height: 100dvh;
+      min-height: 0;
+      border-radius: 0;
+    }
+
+    #{$te}__close {
+      top: 18px;
+      right: 12px;
+      width: 36px;
+      height: 36px;
+
+      svg {
+        width: 18px;
+        height: 18px;
+      }
+    }
+
+    #{$te}__wizard-head,
+    #{$te}__topbar {
+      padding-right: 46px;
+    }
+  }
+
+  @media (width >= 576px) and (width <= 767.98px) {
+    padding: 16px;
+
+    #{$te}__close {
+      top: 14px;
+      right: 14px;
+    }
+
+    #{$te}__wizard-head,
+    #{$te}__topbar {
+      padding-right: 50px;
+    }
+  }
+}
+
+/* ==============================================================================
+// Motion
+//============================================================================ */
+
+@keyframes mz-te-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes mz-te-ken-burns {
+  from {
+    transform: scale(1);
+  }
+
+  to {
+    transform: scale(1.14) translate(-1.5%, -1%);
+  }
+}
+
+@keyframes mz-te-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes mz-te-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-60px) rotate(calc(var(--precap-tilt) * 3)) scale(1.1);
+  }
+}
+
+@keyframes mz-te-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mz-te-pin {
+  from {
+    opacity: 0;
+    transform: scale(.4);
+  }
+}
+
+@keyframes mz-te-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mz-te-pop {
+  40% {
+    transform: scale(1.4);
+  }
+}
+
+@keyframes mz-te-fly {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(.8);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-70px) scale(1.2);
+  }
+}
+
+@keyframes mz-te-tip-in {
+  from {
+    opacity: 0;
+    transform: translate(8px, -50%);
+  }
+}
+
+@keyframes mz-te-nudge {
+  0%,
+  70%,
+  100% {
+    transform: translateX(0);
+  }
+
+  76% {
+    transform: translateX(-14px) rotate(2deg);
+  }
+
+  82% {
+    transform: translateX(0);
+  }
+
+  88% {
+    transform: translateX(-7px) rotate(-1deg);
+  }
+
+  94% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes mz-te-ring {
+  0% {
+    opacity: .9;
+    transform: scale(.9);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .precap,
+  .precap *,
+  .precap-launcher,
+  .precap-launcher * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
