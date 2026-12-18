@@ -19,7 +19,7 @@
     "@electric-sql/pglite": "0.6.3",
     "@heroicons/react": "2.2.0",
     "@logto/next": "5.0.3",
-    "@mrzen/precap": "file:vendor/mrzen-precap-0.2.1.tgz",
+    "@mrzen/precap": "file:vendor/mrzen-precap-0.3.0.tgz",
     "@vercel/functions": "4.0.4",
     "drizzle-orm": "0.45.4",
     "next": "16.5.3",

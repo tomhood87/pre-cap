@@ -6,6 +6,7 @@
 // Types.
 //
 import type { ReactNode } from "react";
+import type { PrecapShareFormat, PrecapSnapshot } from "../types.ts";
 // Properties.
 //
 export type PrecapEvent = {
@@ -43,6 +44,35 @@ export type PrecapSavedTrip = {
   estimate_per_person: string;
   /** Numeric estimate, for analytics values. */
   estimate_value: number;
+  /** Set on a quote request (see `PrecapQuoteRequest`); absent on a postcard save. */
+  request?: "quote";
+  /** Quote requests only: the departure picked, as text. */
+  departure?: string;
+  phone?: string;
+  /** Quote requests only: "email", "phone" or "whatsapp". */
+  contact_method?: string;
+  notes?: string;
+  /** The hosted share link for this trip, when there is one. */
+  share_url?: string;
+};
+
+/** A frozen, hosted copy of a visitor's trip that anyone can open and play. */
+export type PrecapShareLink = {
+  id: string;
+  /** The page a friend opens: it plays this trip, whatever has changed since. */
+  url: string;
+  /** One picture per social format, ready to post or download. */
+  images: Record<PrecapShareFormat, string>;
+};
+
+export type PrecapShare = {
+  /** Stores the snapshot and returns its link. Resolves null when it could
+   * not be made. `challengeId` names the bot-check widget to read. */
+  createLink: (snapshot: PrecapSnapshot, challengeId: string) => Promise<PrecapShareLink | null>;
+  /** Emails the link to friends on the visitor's behalf. Leave it out when
+   * the host cannot send email: the explorer opens the visitor's own mail app
+   * instead. Resolves true once the mail was accepted. */
+  emailFriends?: (input: { link: PrecapShareLink; to: string[]; message: string; replyTo: string }) => Promise<boolean>;
 };
 
 export type PrecapIntegrations = {
@@ -61,4 +91,9 @@ export type PrecapIntegrations = {
   /** The tour page's absolute URL, for the summary, saves and booking link.
    * Defaults to this page's origin plus `tour.path`; set it inside an iframe. */
   pageUrl?: string;
+  /** The operator's name as visitors know it ("Altura Journeys"): printed on
+   * the postcard and in the quote form. */
+  operator?: string;
+  /** Hosted share links. Without it the Share button is left out. */
+  share?: PrecapShare;
 };

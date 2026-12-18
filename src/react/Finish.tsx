@@ -7,19 +7,20 @@ import {
   excursionPrice,
   findExcursion,
   formatPrice,
-  headline,
   monthLabel,
   monthName,
   photoCaption,
-  photoUrl,
   singleSupplement,
 } from "../compose.ts";
 import { trackPrecap } from "./client.ts";
 import { usePrecapIntegrations } from "./context.ts";
+import { PrecapPostcard } from "./Postcard.tsx";
+import { FINISH_CHALLENGE, PrecapFriendsForm } from "./Share.tsx";
 // Types.
 //
 import type { PrecapAnswers, PrecapTour } from "../types.ts";
 import type { PrecapSavedTrip } from "./integrations.ts";
+import type { ShareDraft, ShareView, useShareLink } from "./Share.tsx";
 // Properties.
 //
 type PrecapFinishProps = {
@@ -27,6 +28,10 @@ type PrecapFinishProps = {
   answers: PrecapAnswers;
   selected: string[];
   favourites: number[];
+  isShared: boolean;
+  shareLink: ReturnType<typeof useShareLink>;
+  onOpenShare: (view: ShareView | null, draft?: ShareDraft | null) => void;
+  onRestart: () => void;
   onClose: () => void;
 };
 
@@ -45,8 +50,18 @@ const formatDay = function formatDay(iso: string, withYear: boolean): string {
   return `${weekday} ${day} ${monthShort}${withYear ? ` ${year}` : ""}`;
 };
 
-export const PrecapFinish = ({ tour, answers, selected, favourites, onClose }: PrecapFinishProps) => {
-  const { saveTrip, challenge, booking, pageUrl } = usePrecapIntegrations();
+export const PrecapFinish = ({
+  tour,
+  answers,
+  selected,
+  favourites,
+  isShared,
+  shareLink,
+  onOpenShare,
+  onRestart,
+  onClose,
+}: PrecapFinishProps) => {
+  const { saveTrip, challenge, booking, pageUrl, share, operator } = usePrecapIntegrations();
   const emailId = useId();
   const consentId = useId();
   const [email, setEmail] = useState("");
@@ -63,9 +78,6 @@ export const PrecapFinish = ({ tour, answers, selected, favourites, onClose }: P
     .filter((excursion): excursion is NonNullable<typeof excursion> => Boolean(excursion));
   const departures = departuresInMonth(tour, answers.month).slice(0, MAX_DEPARTURES);
   const single = singleSupplement(tour, answers.month);
-  const title = headline(tour, answers);
-  const postcardPhotos = (favourites.length ? favourites : tour.heroPhotos).slice(0, 4);
-  const postcardLine = `Dear ${answers.name.trim() || "me"}, ${month} on ${tour.name}: ${title.focus}. Wish you were here!`;
   const summary = [
     `My ${monthLabel(answers.month)} trip: ${tour.name}`,
     `Estimate from ${formatPrice(price.total)} per person, flights from the UK included`,
@@ -152,29 +164,29 @@ export const PrecapFinish = ({ tour, answers, selected, favourites, onClose }: P
 
   return (
     <div className="precap__finish">
-      <span className="precap__eyebrow">Your postcard from the future</span>
-      <div className="precap__postcard">
-        <div
-          className={`precap__postcard-photos${postcardPhotos.length >= 3 ? " precap__postcard-photos--grid" : ""}`}
-        >
-          {postcardPhotos.map((photo) => (
-            <div key={photo} style={{ backgroundImage: `url("${photoUrl(tour, photo, 240, 180)}")` }} role="img" aria-label={photoCaption(tour, photo)} />
-          ))}
-        </div>
-        <div className="precap__postcard-text">
-          <div className="precap__postcard-stamp" aria-hidden="true">
-            {month.slice(0, 3)}
-            <br />
-            {answers.month.slice(0, 4)}
-          </div>
-          <p>{postcardLine}</p>
-        </div>
-      </div>
+      <span className="precap__eyebrow">
+        {isShared && answers.name.trim() ? `${answers.name.trim()}'s postcard from the future` : "Your postcard from the future"}
+      </span>
+      <PrecapPostcard tour={tour} answers={answers} selected={selected} favourites={favourites} operator={operator} />
       <p className="precap__cap">
-        {favourites.length
-          ? "Your hearted photos are on the postcard."
-          : "Tap the heart on photos you love and they'll appear here."}
+        {isShared
+          ? "Photos picked for this postcard."
+          : favourites.length
+            ? "Your hearted photos are on the postcard."
+            : "Tap the heart on photos you love and they'll appear here."}
       </p>
+
+      {share ? (
+        <PrecapFriendsForm
+          tour={tour}
+          answers={answers}
+          selected={selected}
+          favourites={favourites}
+          shareLink={shareLink}
+          challengeId={FINISH_CHALLENGE}
+          onDone={(draft) => onOpenShare("preview", draft)}
+        />
+      ) : null}
 
       <dl className="precap__summary">
         <dt>When</dt>
@@ -292,14 +304,28 @@ export const PrecapFinish = ({ tour, answers, selected, favourites, onClose }: P
         )}
       </form>
 
+      <div className="precap__label">What next?</div>
       <div className="precap__linkrow">
-        <button type="button" className="precap__btn precap__btn--ghost" onClick={copySummary}>
-          {copyLabel}
-        </button>
+        {saveTrip ? (
+          <button type="button" className="precap__btn precap__btn--ghost" onClick={() => onOpenShare("quote")}>
+            Get a quote
+          </button>
+        ) : (
+          <button type="button" className="precap__btn precap__btn--ghost" onClick={copySummary}>
+            {copyLabel}
+          </button>
+        )}
         <a className="precap__btn" href={bookingHref} target={pageUrl ? "_top" : undefined} onClick={goToDates}>
           See dates and book
         </a>
       </div>
+      {isShared ? (
+        <div className="precap__linkrow">
+          <button type="button" className="precap__btn precap__btn--ghost precap__btn--block" onClick={onRestart}>
+            Plan my own trip
+          </button>
+        </div>
+      ) : null}
       <div className="precap__social">
         {tour.social.map((link) => (
           <a key={link.url} href={link.url} target="_blank" rel="noopener">

@@ -19,6 +19,9 @@ type EmbedExplorerProps = {
   saveEnabled: boolean;
   bookingSectionId: string | null;
   turnstileSiteKey: string | null;
+  operator: string;
+  shareEnabled: boolean;
+  emailEnabled: boolean;
 };
 
 /** Everything the iframe tells the page that framed it. */
@@ -38,6 +41,9 @@ export const EmbedExplorer = ({
   saveEnabled,
   bookingSectionId,
   turnstileSiteKey,
+  operator,
+  shareEnabled,
+  emailEnabled,
 }: EmbedExplorerProps) => {
   const [isOpen, setIsOpen] = useState(true);
 
@@ -66,6 +72,10 @@ export const EmbedExplorer = ({
     turnstileSiteKey,
     pageUrl,
     bookingSectionId,
+    operator,
+    shareEnabled,
+    emailEnabled,
+    tourSlug: tour.slug,
     onEvent: parentOrigin ? onEvent : undefined,
     onSeeDates: parentOrigin ? onSeeDates : undefined,
   });

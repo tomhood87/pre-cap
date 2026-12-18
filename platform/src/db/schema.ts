@@ -7,7 +7,7 @@
 import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 // Types.
 //
-import type { PrecapTour } from "@mrzen/precap";
+import type { PrecapSnapshot, PrecapTour } from "@mrzen/precap";
 import type { SiteSettings } from "@/lib/tenants/types";
 import type { CatalogueEntry } from "@/lib/catalogueEntry";
 // Tables.
@@ -78,4 +78,27 @@ export const usageDaily = pgTable(
     count: integer("count").notNull().default(0),
   },
   (table) => [primaryKey({ columns: [table.siteId, table.day, table.metric] })],
+);
+
+/** A visitor's trip, frozen when they shared it: the choices and a copy of the
+ * tour as it was, so the link plays what they saw even after prices change.
+ * Holds no email address or other contact detail. Expires 180 days after it
+ * was last opened. No foreign key on `site_id`: code-defined sites (the demo)
+ * have no row in `sites`. */
+export const sharedTrips = pgTable(
+  "shared_trips",
+  {
+    /** The unguessable id in the share URL. */
+    id: text("id").primaryKey(),
+    siteId: text("site_id").notNull(),
+    slug: text("slug").notNull(),
+    tour: jsonb("tour").$type<PrecapTour>().notNull(),
+    snapshot: jsonb("snapshot").$type<PrecapSnapshot>().notNull(),
+    /** The sharer's first name, for the page title and the pictures. */
+    name: text("name").notNull().default(""),
+    views: integer("views").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("shared_trips_expires_idx").on(table.expiresAt), index("shared_trips_site_idx").on(table.siteId)],
 );

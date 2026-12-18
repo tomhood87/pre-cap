@@ -7,4 +7,11 @@ export { PrecapLauncher } from "./Launcher.tsx";
 export { PrecapExplorer } from "./Explorer.tsx";
 export type { PrecapLauncherLabels, PrecapLauncherProps } from "./Launcher.tsx";
 export type { PrecapExplorerProps } from "./Explorer.tsx";
-export type { PrecapChallenge, PrecapEvent, PrecapIntegrations, PrecapSavedTrip } from "./integrations.ts";
+export type {
+  PrecapChallenge,
+  PrecapEvent,
+  PrecapIntegrations,
+  PrecapSavedTrip,
+  PrecapShare,
+  PrecapShareLink,
+} from "./integrations.ts";

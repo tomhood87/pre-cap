@@ -53,8 +53,8 @@ export const guardRequest = async function guardRequest({
 }: {
   request: Request;
   tenant: Tenant;
-  /** What is being limited: "chat" or "save". */
-  scope: "chat" | "save";
+  /** What is being limited: "chat", "save" or "share". */
+  scope: "chat" | "save" | "share";
   /** What a chat pass is bound to (the tour slug). */
   subject: string;
   token: string | null;

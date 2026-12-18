@@ -169,6 +169,19 @@ export type PrecapAnswers = {
   name: string;
 };
 
+/** The personal choices a shared link replays on a frozen copy of the tour:
+ * what the visitor answered, the extras they ticked, the photos they hearted.
+ * Never an email address, a phone number or anything else they typed to us. */
+export type PrecapSnapshot = {
+  answers: PrecapAnswers;
+  selected: string[];
+  favourites: number[];
+};
+
+/** The picture shapes a share link can draw: a story (9:16), a feed post
+ * (4:5) and a pin (2:3). */
+export type PrecapShareFormat = "story" | "post" | "pin";
+
 export type PrecapPrice = {
   base: number;
   upgrade: number;

@@ -7,7 +7,7 @@ import { getDb, hasDatabase, schema } from "@/db/client";
 import type { Tenant } from "./tenants/types";
 // Properties.
 //
-export type UsageMetric = "open" | "chat_question" | "model_answer" | "save";
+export type UsageMetric = "open" | "chat_question" | "model_answer" | "save" | "share" | "share_email" | "shared_open";
 // Functions.
 //
 const today = function today(): string {
