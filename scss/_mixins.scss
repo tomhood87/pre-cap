@@ -1,0 +1,19 @@
+/* ==============================================================================
+// File:        _mixins.scss
+// Package:     @mrzen/precap
+// Synopsis:    BEM helpers - SASS
+//============================================================================ */
+
+/*-- BEM element --*/
+@mixin element($element) {
+  &__#{$element} {
+    @content;
+  }
+}
+
+/*-- BEM modifier --*/
+@mixin modifier($modifier) {
+  &--#{$modifier} {
+    @content;
+  }
+}
